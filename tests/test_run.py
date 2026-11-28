@@ -63,6 +63,17 @@ class TestParser(unittest.TestCase):
         args = tftp_run.build_parser().parse_args(["--stop"])
         self.assertTrue(args.stop)
 
+    def test_tailscale_flag(self):
+        args = tftp_run.build_parser().parse_args(["--tailscale"])
+        self.assertTrue(args.tailscale)
+        self.assertIsNone(args.host)
+
+    def test_tailscale_ip_is_private_cgnat_when_present(self):
+        address = tftp_run.tailscale_ip()
+        if address is None:
+            self.skipTest("Tailscale không có trên máy này")
+        self.assertTrue(address.startswith("100."), address)
+
     def test_main_rejects_missing_host(self):
         with self.assertRaises(SystemExit):
             tftp_run.main(["--allowed-network", "192.168.1.0/24"])

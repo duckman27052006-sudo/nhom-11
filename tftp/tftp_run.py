@@ -19,16 +19,24 @@ Module này gom về một console duy nhất:
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 WEB_PORT = 8080
 TFTP_PORT = 6969
 STOP_TIMEOUT = 12.0
+TAILSCALE_NETWORK = "100.64.0.0/10"
+TAILSCALE_CANDIDATES = (
+    r"C:\Program Files\Tailscale\tailscale.exe",
+    r"C:\Program Files (x86)\Tailscale\tailscale.exe",
+)
 
 
 def _port_free(host: str, port: int, *, udp: bool) -> bool:
@@ -88,9 +96,17 @@ def pids_on_port(port: int) -> set[int]:
     return pids
 
 
-def _is_python(pid: int) -> bool:
+def _process_image(pid: int) -> str | None:
+    """Tên file thực thi của ``pid``, hoặc None nếu tiến trình đã thoát."""
     output = _run_quiet(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"])
-    return "python" in output.lower()
+    for line in output.splitlines():
+        line = line.strip()
+        if not line.startswith('"'):
+            continue
+        name = line.split('"')[1]
+        if name.lower().endswith(".exe"):
+            return name
+    return None
 
 
 def ports_busy(host: str, web_port: int = WEB_PORT, tftp_port: int = TFTP_PORT) -> list[str]:
@@ -103,24 +119,40 @@ def ports_busy(host: str, web_port: int = WEB_PORT, tftp_port: int = TFTP_PORT) 
     return busy
 
 
-def stop_running() -> int:
-    """Dừng mọi tiến trình Python đang giữ cổng của app; trả về số đã dừng."""
+def _busy_pids() -> set[int]:
     pids: set[int] = set()
     for port in (WEB_PORT, TFTP_PORT):
         pids |= pids_on_port(port)
+    return pids
+
+
+def stop_running() -> int:
+    """Dừng mọi tiến trình Python đang giữ cổng của app; trả về mã thoát."""
     stopped = 0
-    for pid in sorted(pids):
-        if not _is_python(pid):
-            print(f"[stop] bỏ qua pid {pid} (không phải Python)")
-            continue
-        print(f"[stop] dừng pid {pid}")
-        _run_quiet(["taskkill", "/PID", str(pid), "/T", "/F"])
-        stopped += 1
-    freed = _wait_until(
-        lambda: not pids_on_port(WEB_PORT) and not pids_on_port(TFTP_PORT)
-    )
-    if stopped == 0:
+    foreign: set[int] = set()
+    # Thử vài vòng: tiến trình có thể vừa thoát giữa lúc liệt kê và lúc kill.
+    for _ in range(3):
+        pids = _busy_pids()
+        if not pids:
+            break
+        for pid in sorted(pids):
+            image = _process_image(pid)
+            if image is None:
+                continue  # đã thoát trong lúc kiểm tra
+            if "python" not in image.lower():
+                foreign.add(pid)
+                continue
+            print(f"[stop] dừng pid {pid} ({image})")
+            _run_quiet(["taskkill", "/PID", str(pid), "/T", "/F"])
+            stopped += 1
+        if _wait_until(lambda: not _busy_pids(), 6):
+            break
+
+    for pid in sorted(foreign):
+        print(f"[stop] cảnh báo: pid {pid} đang giữ cổng nhưng không phải Python — bỏ qua")
+    if stopped == 0 and not foreign:
         print("[stop] không có tiến trình nào đang giữ cổng.")
+    freed = not _busy_pids()
     print("[stop] cổng 8080 và 6969 đã trống." if freed else
           "[stop] cổng vẫn còn bận — kiểm tra lại bằng netstat.")
     return 0 if freed else 1
@@ -199,11 +231,32 @@ def serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def tailscale_ip() -> str | None:
+    """IPv4 của máy trong tailnet, hoặc None nếu chưa cài/đăng nhập Tailscale."""
+    executable = shutil.which("tailscale")
+    if executable is None:
+        executable = next((path for path in TAILSCALE_CANDIDATES if Path(path).exists()), None)
+    if executable is None:
+        return None
+    for line in _run_quiet([executable, "ip", "-4"]).splitlines():
+        candidate = line.strip()
+        if not candidate:
+            continue
+        try:
+            ipaddress.IPv4Address(candidate)
+        except ValueError:
+            continue
+        return candidate
+    return None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tftp-run", description="Chạy GUI + web gateway và dọn cổng khi tắt."
     )
     parser.add_argument("--host", help="IP LAN của máy chủ (ví dụ 192.168.1.3)")
+    parser.add_argument("--tailscale", action="store_true",
+                        help="bind vào IP Tailscale (100.x) và chỉ cho dải 100.64.0.0/10")
     parser.add_argument("--port", type=int, default=WEB_PORT, help="cổng web (mặc định 8080)")
     parser.add_argument("--tftp-port", type=int, default=TFTP_PORT,
                         help="cổng UDP của TFTP server (mặc định 6969)")
@@ -221,10 +274,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.stop:
         return stop_running()
+    if args.tailscale:
+        address = tailscale_ip()
+        if address is None:
+            parser.error("không tìm thấy IP Tailscale — đã cài và đăng nhập Tailscale chưa?")
+        if not args.host:
+            args.host = address
+        if TAILSCALE_NETWORK not in args.allowed_network:
+            args.allowed_network.append(TAILSCALE_NETWORK)
+        print(f"[run] Tailscale: {args.host} (dải cho phép {TAILSCALE_NETWORK})")
     if not args.host:
-        parser.error("cần --host (hoặc dùng --stop)")
+        parser.error("cần --host hoặc --tailscale (hoặc dùng --stop)")
     if not args.allowed_network:
-        parser.error("cần ít nhất một --allowed-network")
+        parser.error("cần ít nhất một --allowed-network (hoặc dùng --tailscale)")
     return serve(args)
 
 

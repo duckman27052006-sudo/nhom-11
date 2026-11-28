@@ -24,6 +24,19 @@ if errorlevel 1 (
   )
 )
 
+rem --- Che do Tailscale: bind vao IP 100.x thay vi IP LAN ---
+rem Dung: tftp.bat tailscale
+rem Dien thoai/laptop khac trong tailnet mo http://IP-Tailscale:8080
+if /i "%~1"=="tailscale" (
+  echo.
+  echo  Che do Tailscale: bind vao IP 100.x, chi cho phep dai 100.64.0.0/10.
+  echo  Mo tren thiet bi trong tailnet: http://IP-Tailscale:8080
+  echo.
+  "%PY%" -m tftp.tftp_run --tailscale --root files --data-dir web-data
+  if errorlevel 2 goto launch_error
+  exit /b 0
+)
+
 rem --- Tim IPv4 va subnet cua card mang co default route ---
 set "LAN_HOST="
 set "LAN_CIDR="

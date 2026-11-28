@@ -171,6 +171,23 @@ Trước đây mỗi dịch vụ mở một cửa sổ riêng, nên đóng GUI v
 cổng 8080 và lần mở sau báo `[WinError 10048] Only one usage of each socket address`.
 Nay `tftp.bat` kiểm tra cổng trước khi chạy và báo rõ nếu cần `stop.bat`.
 
+### Truy cập qua Tailscale
+
+`http://<IP-LAN>:8080` chỉ dùng được trong LAN. Máy ở ngoài mạng phải đi qua
+Tailscale và dùng **IP Tailscale `100.x`**, không phải IP LAN:
+
+```bat
+tftp.bat tailscale
+```
+
+Lệnh này tự lấy IP từ `tailscale ip -4`, bind web gateway vào đó và chỉ cho phép
+dải `100.64.0.0/10`. Thiết bị khác trong tailnet mở
+`http://100.x.y.z:8080` (xem IP bằng `tailscale ip -4` trên máy chủ).
+
+Không trỏ trình duyệt vào IP LAN khi đang dùng Tailscale: gói tin tới
+`192.168.x.x` không được định tuyến qua tailnet trừ khi máy chủ quảng bá
+subnet route (`tailscale up --advertise-routes=...`) và route đó được duyệt.
+
 Cũng có thể mở trực tiếp từ thư mục dự án:
 
 ```bash

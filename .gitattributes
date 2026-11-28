@@ -1,0 +1,7 @@
+# Hook và script shell phải giữ LF, kể cả khi core.autocrlf=true trên Windows;
+# CRLF sẽ làm `sh` báo lỗi "\r: command not found" và hook không chạy.
+.githooks/* text eol=lf
+scripts/*.sh text eol=lf
+
+# File batch của Windows dùng CRLF cho đúng chuẩn.
+*.bat text eol=crlf

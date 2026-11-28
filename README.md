@@ -393,6 +393,29 @@ coverage run --source=tftp -m unittest discover -s tests -t . && coverage report
 bash scripts/interop.sh                  # tftpd-hpa + atftp (cần Linux/CI)
 ```
 
+### 6b. Rà soát trước khi commit
+
+Repo này public, nên trước mỗi commit nên chạy:
+
+```powershell
+python -m tools.privacy_guard --all
+```
+
+Lệnh này chặn: báo cáo/slide có họ tên, khoá riêng, dữ liệu người dùng, file
+lớn hơn 2 MB, đường dẫn tuyệt đối chứa tên tài khoản Windows, và báo khi
+`.gitignore` mất quy tắc bảo vệ. Cờ `--all` thêm cảnh báo khi email commit vẫn
+là email cá nhân.
+
+Bật chốt tự động một lần:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Từ đó mỗi `git commit` chạy cùng bộ luật (`tools/privacy_guard.py`) và bị chặn
+nếu có vi phạm. Trên Windows, `check.bat` làm cả hai việc: cài hook, rà soát và
+in `git status`. Cùng bộ luật này cũng chạy trong CI qua `tests/test_privacy.py`.
+
 Test tích hợp tự bật server trên một port ngẫu nhiên nên **không cần quyền admin**
 và không xung đột với dịch vụ TFTP thật của hệ điều hành. Các test bao phủ:
 

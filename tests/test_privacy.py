@@ -1,131 +1,77 @@
-"""Chốt an toàn cho repo public.
+"""Test chốt an toàn repo public — gọi lại bộ luật trong `tools/privacy_guard.py`.
 
-Repo này công khai trên GitHub, nên không được phép có trong lịch sử git:
-báo cáo / slide / tài liệu môn học, khoá riêng, cấu hình bí mật hay dữ liệu
-người dùng.
-
-Test chạy cùng `python -m unittest discover` nên CI sẵn có sẽ chặn mọi
-commit vi phạm, không cần thêm job riêng. Test tự bỏ qua khi không có git
-hoặc đang chạy từ bản đóng gói (sdist/wheel không có thư mục .git).
+Bộ luật thật nằm ở `tools/privacy_guard.py` để dùng được cả từ pre-commit hook
+lẫn từ CI; file này chỉ kiểm tra rằng repo hiện tại sạch và các luật hoạt động.
 """
 
 from __future__ import annotations
 
-import re
-import shutil
-import subprocess
+import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
-REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# Đường dẫn (tính từ gốc repo) không bao giờ được track.
-FORBIDDEN_PATHS = [
-    r"^report_build/",
-    r"^make_(?:report|contributions)_pptx\.py$",
-    r"^deploy/wireguard/generated/",
-    r"^web-data/",
-    r"\.(?:docx?|pptx?|xlsx?|pdf|odt|odp|ods|rtf|msi)$",
-    r"(?:^|/)\.env$",
-    r"\.(?:key|pem|p12|pfx|kdbx)$",
-    r"(?:^|/)id_(?:rsa|ed25519|ecdsa)(?:\.pub)?$",
-    # files/ chỉ giữ đúng ba file mẫu; mọi thứ khác là dữ liệu người dùng.
-    r"^files/(?!empty\.dat$|hello\.txt$|sample\.bin$)",
-]
-
-# Nội dung cho thấy một khoá riêng bị commit nhầm.
-FORBIDDEN_CONTENT = [
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"-----BEGIN OPENSSH PRIVATE KEY-----"),
-    re.compile(r"(?:PrivateKey|PresharedKey)\s*=\s*[A-Za-z0-9+/]{40,}={0,2}"),
-]
-
-# Các quy tắc .gitignore phải còn, để không ai lỡ xoá mất lớp bảo vệ.
-REQUIRED_IGNORE = [
-    "report_build/",
-    "deck_build/",
-    "build_deck.py",
-    "make_report_pptx.py",
-    "make_contributions_pptx.py",
-    "*.docx",
-    "*.pptx",
-    "*.pdf",
-    "~$*",
-    "deploy/wireguard/generated/",
-    "web-data/",
-    "files/*",
-]
-
-# Chỉ đọc phần đầu file để tránh nạp file nhị phân lớn vào RAM.
-MAX_SCAN_BYTES = 2 * 1024 * 1024
-
-# Chính file này chứa các mẫu regex ở trên nên phải bỏ qua khi quét nội dung.
-SELF_PATH = Path(__file__).resolve().relative_to(REPO).as_posix()
+from tools import privacy_guard as guard
 
 
-def tracked_files() -> list[str] | None:
-    """Danh sách file trong index; None nếu không có git để hỏi."""
-    if shutil.which("git") is None:
-        return None
-    try:
-        result = subprocess.run(
-            ["git", "ls-files", "-z"],
-            cwd=REPO,
-            capture_output=True,
-            check=True,
-            timeout=60,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    raw = result.stdout.decode("utf-8", "replace")
-    return [name for name in raw.split("\0") if name]
-
-
-class TestPublicRepoHygiene(unittest.TestCase):
+class TestRepoIsClean(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.files = tracked_files()
-        if cls.files is None:
+        if guard.tracked_files() is None:
             raise unittest.SkipTest("không chạy được git ls-files (bản đóng gói?)")
 
-    def test_no_personal_or_report_files_tracked(self):
-        """Không có báo cáo, slide, khoá riêng hay dữ liệu người dùng trong index."""
-        offenders = []
-        for name in self.files:
-            for pattern in FORBIDDEN_PATHS:
-                if re.search(pattern, name, re.IGNORECASE):
-                    offenders.append(f"{name} (khớp {pattern})")
-                    break
-        self.assertEqual(offenders, [], "repo public không được track các file này")
-
-    def test_no_private_key_material_in_tracked_files(self):
-        """Không có nội dung khoá riêng trong file đang track."""
-        offenders = []
-        for name in self.files:
-            if name == SELF_PATH:
-                continue
-            path = REPO / name
-            try:
-                raw = path.read_bytes()[:MAX_SCAN_BYTES]
-            except OSError:
-                continue
-            # Bỏ qua file nhị phân: byte 0 trong đoạn đầu là dấu hiệu.
-            if b"\0" in raw[:8192]:
-                continue
-            text = raw.decode("utf-8", "replace")
-            for pattern in FORBIDDEN_CONTENT:
-                if pattern.search(text):
-                    offenders.append(name)
-                    break
-        self.assertEqual(offenders, [], "file đang track chứa khoá riêng")
+    def test_no_sensitive_files_or_secrets_tracked(self):
+        findings = guard.scan()
+        self.assertEqual([str(item) for item in findings], [],
+                         "repo public không được track dữ liệu nhạy cảm")
 
     def test_gitignore_keeps_protective_rules(self):
-        """`.gitignore` phải giữ các quy tắc chặn dữ liệu cá nhân."""
-        ignore = (REPO / ".gitignore").read_text(encoding="utf-8")
-        rules = {line.strip() for line in ignore.splitlines() if line.strip()}
-        rules = {line for line in rules if not line.startswith("#")}
-        missing = [rule for rule in REQUIRED_IGNORE if rule not in rules]
-        self.assertEqual(missing, [], "thiếu quy tắc .gitignore")
+        self.assertEqual([str(item) for item in guard.check_gitignore()], [],
+                         "thiếu quy tắc .gitignore")
+
+    def test_no_oversized_tracked_file(self):
+        files = guard.tracked_files() or []
+        self.assertEqual([str(item) for item in guard.check_sizes(files)], [])
+
+
+class TestRulesDetectProblems(unittest.TestCase):
+    def test_forbidden_report_and_slide_paths(self):
+        bad = ["report_build/frontmatter.py", "Nhom11-TFTP.pptx",
+               "make_report_pptx.py", "deploy/wireguard/generated/wg-server.conf",
+               "web-data/portal.sqlite3", "files/tieu_luan.docx", "deploy/.env"]
+        found = {item.path for item in guard.check_paths(bad)}
+        self.assertEqual(found, set(bad))
+
+    def test_sample_files_are_allowed(self):
+        allowed = ["files/empty.dat", "files/hello.txt", "files/sample.bin",
+                   "tftp/tftp_server.py", "docs/web-api.md"]
+        self.assertEqual(guard.check_paths(allowed), [])
+
+    def test_private_key_patterns(self):
+        rsa = "-----BEGIN RSA " + "PRIVATE KEY-----"
+        wireguard = "PrivateKey = " + "uGrOFeBmanj+W6XUoYhI/Vc7CP9RhJIeTSqsos/l60I="
+        for sample in (rsa, wireguard):
+            with self.subTest(sample=sample[:24]):
+                self.assertTrue(any(pattern.search(sample) for pattern in guard.SECRET_PATTERNS))
+
+    def test_local_windows_path_is_detected(self):
+        self.assertTrue(guard.LOCAL_PATH.search(r"C:\Users\duckm\project\file.py"))
+        self.assertIsNone(guard.LOCAL_PATH.search("C:\\Program Files\\app"))
+
+    def test_scan_is_empty_when_git_is_unavailable(self):
+        with mock.patch.object(guard, "tracked_files", return_value=None):
+            self.assertEqual(guard.scan(), [])
+
+    def test_cli_returns_zero_for_clean_repo(self):
+        with mock.patch.object(guard, "scan", return_value=[]), \
+                mock.patch.object(guard, "tracked_files", return_value=["a.py"]):
+            self.assertEqual(guard.main([]), 0)
+
+    def test_cli_returns_one_when_findings(self):
+        with mock.patch.object(guard, "scan", return_value=[guard.Finding("x", "test")]):
+            self.assertEqual(guard.main([]), 1)
 
 
 if __name__ == "__main__":

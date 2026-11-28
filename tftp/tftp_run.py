@@ -1,4 +1,4 @@
-"""Chạy GUI và web gateway như một khối, để tắt là nhả hết cổng.
+﻿"""Chạy GUI và web gateway như một khối, để tắt là nhả hết cổng.
 
 Cách cũ trong ``tftp.bat`` mở hai cửa sổ ``start`` riêng. Đóng cửa sổ GUI thì
 TIFF server dừng nhưng web gateway vẫn chạy và giữ cổng 8080, nên lần mở sau
@@ -12,7 +12,7 @@ Module này gom về một console duy nhất:
   cổng TCP 8080 + UDP 6969.
 * ``--stop`` dừng mọi bản đang chạy (kể cả tiến trình mồ côi) và chờ cổng trống.
 
-    python -m tftp.tftp_run --host 192.168.1.3 --allowed-network 192.168.1.0/24
+    python -m tftp.tftp_run --host 192.168.1.10 --allowed-network 192.168.1.0/24
     python -m tftp.tftp_run --stop
 """
 
@@ -254,7 +254,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tftp-run", description="Chạy GUI + web gateway và dọn cổng khi tắt."
     )
-    parser.add_argument("--host", help="IP LAN của máy chủ (ví dụ 192.168.1.3)")
+    parser.add_argument("--host", help="IP LAN của máy chủ (ví dụ 192.168.1.10)")
     parser.add_argument("--tailscale", action="store_true",
                         help="bind vào IP Tailscale (100.x) và chỉ cho dải 100.64.0.0/10")
     parser.add_argument("--port", type=int, default=WEB_PORT, help="cổng web (mặc định 8080)")

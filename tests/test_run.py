@@ -1,4 +1,4 @@
-"""Unit test cho supervisor `tftp/tftp_run.py` (không mở tiến trình con)."""
+﻿"""Unit test cho supervisor `tftp/tftp_run.py` (không mở tiến trình con)."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class TestPortChecks(unittest.TestCase):
 
 class TestParser(unittest.TestCase):
     def test_defaults(self):
-        args = tftp_run.build_parser().parse_args(["--host", "192.168.1.3",
+        args = tftp_run.build_parser().parse_args(["--host", "192.168.1.10",
                                                    "--allowed-network", "192.168.1.0/24"])
         self.assertEqual(args.port, tftp_run.WEB_PORT)
         self.assertEqual(args.tftp_port, tftp_run.TFTP_PORT)
@@ -53,7 +53,7 @@ class TestParser(unittest.TestCase):
 
     def test_allowed_network_repeats(self):
         args = tftp_run.build_parser().parse_args([
-            "--host", "192.168.1.3",
+            "--host", "192.168.1.10",
             "--allowed-network", "192.168.1.0/24",
             "--allowed-network", "192.168.2.0/24",
         ])
@@ -80,7 +80,7 @@ class TestParser(unittest.TestCase):
 
     def test_main_rejects_missing_network(self):
         with self.assertRaises(SystemExit):
-            tftp_run.main(["--host", "192.168.1.3"])
+            tftp_run.main(["--host", "192.168.1.10"])
 
 
 if __name__ == "__main__":

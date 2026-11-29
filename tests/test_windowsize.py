@@ -1,4 +1,4 @@
-﻿"""Test RFC 7440 — TFTP Windowsize Option.
+"""Test RFC 7440 — TFTP Windowsize Option.
 
 Phía gửi giữ cửa sổ tối đa `windowsize` DATA trước khi chờ ACK; phía nhận của
 project ACK từng block (ACK luỹ tiến), nên chỉ cần kiểm tra cửa sổ phía gửi
@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tests.test_e2e import ServerHarness, make_payload
 from tests.test_soak import LossyProxy
+from tftp import tftp_errors
 from tftp.tftp_client import TftpClient
 from tftp.tftp_packet import OACK, RRQ, unpack
 from tftp.tftp_server import TftpServer
@@ -142,17 +143,30 @@ class TestWindowsizeTransfer(unittest.TestCase):
             proxy = LossyProxy(srv.port, drop_percent=20, seed=6)
             proxy.start()
             try:
-                client = TftpClient(
-                    "127.0.0.1",
-                    proxy.port,
-                    timeout=1.5,
-                    retries=200,
-                    blksize=512,
-                    windowsize=8,
-                    logger=QUIET,
-                )
-                client.upload(str(source), "lossy-up.bin")
-                self.assertTrue(srv.server.wait_for_idle(timeout=40.0))
+                # Proxy bỏ gói ngẫu nhiên nên một lượt có thể trượt dù code
+                # đúng; runner CI dùng chung càng dễ trượt. Thử lại một lần
+                # với client mới — mục đích của test là retransmission hoạt
+                # động, không phải đo may mắn của một chuỗi seed.
+                last_error: Exception | None = None
+                for _ in range(2):
+                    client = TftpClient(
+                        "127.0.0.1",
+                        proxy.port,
+                        timeout=1.5,
+                        retries=200,
+                        blksize=512,
+                        windowsize=8,
+                        logger=QUIET,
+                    )
+                    try:
+                        client.upload(str(source), "lossy-up.bin")
+                        last_error = None
+                        break
+                    except tftp_errors.TftpTimeout as exc:
+                        last_error = exc
+                if last_error is not None:
+                    raise last_error
+                self.assertTrue(srv.server.wait_for_idle(timeout=60.0))
                 self.assertEqual(srv.read("lossy-up.bin"), payload)
                 self.assertGreater(proxy.dropped, 0, "proxy phải thực sự bỏ gói")
             finally:

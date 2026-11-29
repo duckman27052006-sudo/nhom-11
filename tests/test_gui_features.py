@@ -30,11 +30,6 @@ from tftp.gui import theme  # noqa: E402
 from tftp.gui.main_window import PAGE_TRANSFER, MainWindow  # noqa: E402
 from tftp.tftp_errors import TftpCancelled  # noqa: E402
 
-# tftp_gui đặt organizationName/applicationName ở module level — đúng như khi
-# chạy `python -m tftp.tftp_gui`. Import ở đây để test không phụ thuộc thứ tự
-# import của các module test khác (dưới `coverage run` thứ tự có thể khác).
-from tftp import tftp_gui  # noqa: E402,F401  isort:skip
-
 
 def pump(app: QApplication, seconds: float = 0.0) -> None:
     deadline = time.monotonic() + seconds

@@ -131,8 +131,10 @@ class TestWindowsizeTransfer(unittest.TestCase):
 
     def test_windowed_upload_survives_packet_loss(self):
         payload = make_payload(20_000, seed=25)
+        # Runner CI dùng chung nên RTT dao động mạnh; timeout 1s + nhiều lần thử
+        # để test đo "sống sót qua mất gói" chứ không đo tốc độ máy chạy CI.
         with ServerHarness(
-            windowsize=8, timeout=0.5, retries=80
+            windowsize=8, timeout=1.0, retries=250
         ) as srv, tempfile.TemporaryDirectory() as out:
             source = Path(out) / "lossy-up.bin"
             source.write_bytes(payload)
@@ -142,8 +144,8 @@ class TestWindowsizeTransfer(unittest.TestCase):
                 client = TftpClient(
                     "127.0.0.1",
                     proxy.port,
-                    timeout=0.5,
-                    retries=80,
+                    timeout=1.0,
+                    retries=250,
                     blksize=512,
                     windowsize=8,
                     logger=QUIET,

@@ -33,11 +33,6 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
   accessible cho điều khiển chính.
 - Web: SSE cho chat, vòng đời file (chủ sở hữu, xoá, tự đổi tên khi trùng),
   dark mode, log audit đăng nhập/tải/gửi.
-- **Thiết kế lại giao diện web portal**: hướng "patch panel" (giấy lạnh, mực đậm,
-  accent cam), font Be Vietnam Pro + JetBrains Mono self-host (có subset tiếng
-  Việt), appbar/tabs/readout mới, bảng tệp và chat responsive, nút đổi theme
-  sáng/tối, skip link và focus ring; axe WCAG A/AA sạch trên auth/workspace/admin.
-  Xem `docs/web-ui.md`.
 
 ### Fixed
 

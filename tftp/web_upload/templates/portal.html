@@ -3,279 +3,334 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef0f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0c1317" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#2aa8ef">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#071724">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Kho tệp và phòng trò chuyện chung cho mạng LAN nội bộ.">
-  <title>TFTP DROP · Kho tệp &amp; phòng chat LAN</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23b33a1c'/%3E%3Cpath d='M16 6c4 5 7 8 7 12a7 7 0 1 1-14 0c0-4 3-7 7-12Z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css', v='3') }}">
-  <script src="{{ url_for('static', filename='portal.js', v='3') }}" defer></script>
+  <title>TFTP DROP · Khoảng trời xanh cho tệp và trò chuyện LAN</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+  <script src="{{ url_for('static', filename='portal.js') }}" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
-
   <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="i-drop" viewBox="0 0 24 24">
-      <path d="M12 3c3.6 4.7 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M9.2 14.2c.3-2 1.4-3.7 2.6-5.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
-    </symbol>
-    <symbol id="i-doc" viewBox="0 0 24 24">
-      <path d="M6 3.2h7.2L18.8 9v11.8H6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M13 3.4V9.2h5.6M9 13h6M9 16.4h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-files" viewBox="0 0 24 24">
-      <path d="M3.4 7.2h6l2 2.2h9.2v9.2a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M3.4 9.4h17.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/>
-    </symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24">
-      <path d="M4.2 6.6A3.2 3.2 0 0 1 7.4 3.4h9.2a3.2 3.2 0 0 1 3.2 3.2v6a3.2 3.2 0 0 1-3.2 3.2h-5l-4.4 3.4c-.6.5-1.4 0-1.4-.7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M8.4 8.6h7.2M8.4 11.8h4.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
-    </symbol>
-    <symbol id="i-send" viewBox="0 0 24 24">
-      <path d="M4 11.6 20 4l-3.3 16-5.3-5.7L4 11.6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M11.4 14.3 20 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24">
-      <path d="M12 3.2 19 6v5.9c0 4.2-2.9 7.7-7 9.4-4.1-1.7-7-5.2-7-9.4V6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="m9 12 2.1 2.1 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24">
-      <path d="M12 16V4.4m0 0L7.6 8.8M12 4.4l4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M4.4 15.4v2.8a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2v-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-download" viewBox="0 0 24 24">
-      <path d="M12 4.6v11.6m0 0 4.4-4.4M12 16.2l-4.4-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M4.4 15.4v2.8a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2v-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-search" viewBox="0 0 24 24">
-      <circle cx="10.8" cy="10.8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="m15.4 15.4 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-users" viewBox="0 0 24 24">
-      <circle cx="9.2" cy="8.2" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M3.4 19.2c0-3.1 2.6-5.2 5.8-5.2s5.8 2.1 5.8 5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <path d="M16.2 5.4a3 3 0 0 1 0 5.8M17.4 14.4c2.1.5 3.6 2.2 3.6 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-ban" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="m6.2 17.8 11.6-11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-unlock" viewBox="0 0 24 24">
-      <rect x="5" y="10.4" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M8.4 10.4V8a3.6 3.6 0 0 1 6.9-1.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <path d="M12 14.6v2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24">
-      <path d="M4 9.4h3.4L12 5.6c.6-.5 1.5-.1 1.5.7v11.4c0 .8-.9 1.2-1.5.7l-4.6-3.8H4a1.5 1.5 0 0 1-1.5-1.5v-2.2A1.5 1.5 0 0 1 4 9.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="m16.4 9.8 4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-voice" viewBox="0 0 24 24">
-      <path d="M4 9.4h3.4L12 5.6c.6-.5 1.5-.1 1.5.7v11.4c0 .8-.9 1.2-1.5.7l-4.6-3.8H4a1.5 1.5 0 0 1-1.5-1.5v-2.2A1.5 1.5 0 0 1 4 9.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M16.2 9a4.6 4.6 0 0 1 0 6M18.8 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-crown" viewBox="0 0 24 24">
-      <path d="m3.6 8.4 4.4 3 4-5.4 4 5.4 4.4-3-1.5 8.6H5.1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M5.6 19.4h12.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24">
-      <path d="M5 7h14M9.4 7V4.8h5.2V7M6.6 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.4a1.8 1.8 0 0 0 1.8-1.6L17.4 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
-    </symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M12 7.4V12l3.2 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24">
-      <path d="M12 3.2 13.9 9l5.9 1.9-5.9 1.9L12 18.7l-1.9-5.9L4.2 10.9 10.1 9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-warning" viewBox="0 0 24 24">
-      <path d="M10.8 4.2a1.4 1.4 0 0 1 2.4 0l7.4 13a1.4 1.4 0 0 1-1.2 2.1H4.6a1.4 1.4 0 0 1-1.2-2.1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M12 9v4.6M12 16.8v.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-check" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="m8.2 12.2 2.6 2.6 5-5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-close" viewBox="0 0 24 24">
-      <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-logout" viewBox="0 0 24 24">
-      <path d="M9.6 4.4H6a2 2 0 0 0-2 2v11.2a2 2 0 0 0 2 2h3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <path d="M10.8 12h8.6m0 0-3.2-3.2M19.4 12l-3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24">
-      <path d="M19.4 12a7.4 7.4 0 1 1-2.4-5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <path d="M19.6 3.8v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24">
-      <path d="M19.4 14.2A7.6 7.6 0 0 1 9.8 4.6a7.6 7.6 0 1 0 9.6 9.6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-    </symbol>
+    <defs>
+      <linearGradient id="g-leaf" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d8ffb0"/><stop offset=".45" stop-color="#88d317"/><stop offset="1" stop-color="#2f9d3a"/>
+      </linearGradient>
+      <linearGradient id="g-aqua" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d6fbff"/><stop offset=".5" stop-color="#4facfe"/><stop offset="1" stop-color="#0076c8"/>
+      </linearGradient>
+      <linearGradient id="g-cyan" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#7ef9ff"/><stop offset="1" stop-color="#00a6d6"/>
+      </linearGradient>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff5c2"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#d99a00"/>
+      </linearGradient>
+      <linearGradient id="g-coral" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe2df"/><stop offset=".5" stop-color="#ff7a6b"/><stop offset="1" stop-color="#c9302c"/>
+      </linearGradient>
+      <linearGradient id="g-ink" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5d8ba3"/><stop offset="1" stop-color="#0b3446"/>
+      </linearGradient>
+
+      <symbol id="i-drop" viewBox="0 0 24 24">
+        <path d="M12 2.4c3.2 4.6 6.3 8.3 6.3 12.2A6.3 6.3 0 0 1 5.7 14.6C5.7 10.7 8.8 7 12 2.4Z" fill="url(#g-aqua)"/>
+        <path d="M9 14.4c.2-2 1.4-3.9 2.7-5.6.4 2.5.2 4.4-.7 6.1-.7 1.3-2.2 1.1-2-.5Z" fill="#ffffff" opacity=".72"/>
+        <ellipse cx="9.4" cy="16.2" rx="1.5" ry="2.1" fill="#ffffff" opacity=".45" transform="rotate(-22 9.4 16.2)"/>
+      </symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24">
+        <path d="M5.8 2.6h7.6L19 8.2v12.8a.8.8 0 0 1-.8.8H5.8a.8.8 0 0 1-.8-.8V3.4a.8.8 0 0 1 .8-.8Z" fill="url(#g-aqua)"/>
+        <path d="M13.4 2.6v5.6H19Z" fill="#e4fbff" opacity=".85"/>
+        <path d="M8.6 12h7M8.6 15.2h7M8.6 18.4h4.4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>
+        <ellipse cx="8.4" cy="6" rx="1.2" ry="2.2" fill="#ffffff" opacity=".35" transform="rotate(-18 8.4 6)"/>
+      </symbol>
+      <symbol id="i-files" viewBox="0 0 24 24">
+        <path d="M3.4 6.6A2.2 2.2 0 0 1 5.6 4.4h4l2 2.1h6.8a2.2 2.2 0 0 1 2.2 2.2v8.7a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2Z" fill="url(#g-gold)"/>
+        <path d="M3.4 9.2h17.2v8.2a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2Z" fill="url(#g-aqua)"/>
+        <path d="M5 10.2h14c.4 0 .6.4.4.7l-1.2 2.1c-.1.2-.3.3-.5.3H5.6c-.6 0-1-.6-.7-1.1l.3-.5c.1-.9.1-1.5.8-1.5Z" fill="#ffffff" opacity=".55"/>
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M4 6.3A3.3 3.3 0 0 1 7.3 3h9.4A3.3 3.3 0 0 1 20 6.3v6.2a3.3 3.3 0 0 1-3.3 3.3H10l-4.6 3.5c-.6.5-1.4 0-1.4-.7Z" fill="url(#g-cyan)"/>
+        <path d="M6 6h12c.4 0 .6.3.5.7l-.5 1.7c-.1.3-.4.5-.7.5H6.4c-.5 0-.8-.5-.6-1l.3-.7c.2-.7.3-1.2.9-1.2Z" fill="#ffffff" opacity=".7"/>
+        <circle cx="9" cy="12" r="1.2" fill="#0b5e86"/><circle cx="12.6" cy="12" r="1.2" fill="#0b5e86"/><circle cx="16.2" cy="12" r="1.2" fill="#0b5e86"/>
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 2.2 19.6 5v6.2c0 4.5-3.1 8.4-7.6 10.3-4.5-1.9-7.6-5.8-7.6-10.3V5Z" fill="url(#g-leaf)"/>
+        <path d="m12 5.3 4.9 1.8v4.1c0 3.2-2 6-4.9 7.5-2.9-1.5-4.9-4.3-4.9-7.5V7.1Z" fill="#ffffff" opacity=".28"/>
+        <path d="m8.9 12.1 2.1 2.1 4.2-4.3" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 3.2 18.4 10h-4v5.2h-4.8V10h-4Z" fill="url(#g-cyan)"/>
+        <path d="M4.6 15.2a2.2 2.2 0 0 1 2.2-2.2h1.2a2.2 2.2 0 0 0 0 4.4h8a2.2 2.2 0 0 0 0-4.4h1.2a2.2 2.2 0 0 1 0 4.4h-1.2v3.4H7.8v-3.4H6.8a2.2 2.2 0 0 1-2.2-2.2Z" fill="url(#g-aqua)"/>
+        <ellipse cx="9.4" cy="6.6" rx="1.2" ry="2" fill="#ffffff" opacity=".55" transform="rotate(-28 9.4 6.6)"/>
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 20.6 5.6 14h4V8.6h4.8V14h4Z" fill="url(#g-leaf)"/>
+        <path d="M4.8 3.4h14.4a1.8 1.8 0 0 1 0 3.6H4.8a1.8 1.8 0 0 1 0-3.6Z" fill="url(#g-aqua)"/>
+        <ellipse cx="8.6" cy="5.2" rx="1.2" ry="1" fill="#ffffff" opacity=".6"/>
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.6" cy="10.6" r="6.4" fill="none" stroke="url(#g-aqua)" stroke-width="2.4"/>
+        <path d="m15.6 15.6 5 5" fill="none" stroke="url(#g-ink)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="8.6" cy="8.4" r="1.7" fill="#ffffff" opacity=".65"/>
+      </symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.4" fill="url(#g-aqua)"/>
+        <path d="M2.8 19.4c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4Z" fill="url(#g-cyan)"/>
+        <circle cx="17.2" cy="9.2" r="2.7" fill="url(#g-leaf)"/>
+        <path d="M14.8 14.6c3.6-.9 6.6 1.2 6.6 4.4 0 .6-.5 1.1-1.1 1.1h-4.1c.1-.4.2-.9.2-1.4 0-1.6-.6-3-1.6-4.1Z" fill="url(#g-leaf)" opacity=".85"/>
+      </symbol>
+      <symbol id="i-ban" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.4" fill="url(#g-coral)"/>
+        <circle cx="12" cy="12" r="5.6" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".75"/>
+        <path d="M6.4 17.6 17.6 6.4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="8.6" cy="8.2" rx="2.2" ry="1.4" fill="#ffffff" opacity=".45" transform="rotate(-28 8.6 8.2)"/>
+      </symbol>
+      <symbol id="i-unlock" viewBox="0 0 24 24">
+        <rect x="5.2" y="10.4" width="13.6" height="10.4" rx="2.4" fill="url(#g-leaf)"/>
+        <path d="M8.6 10.4V8a3.4 3.4 0 0 1 6.5-1.4" fill="none" stroke="url(#g-aqua)" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="12" cy="15.2" r="1.6" fill="#ffffff"/>
+        <rect x="11.2" y="15.4" width="1.6" height="2.6" rx=".8" fill="#ffffff"/>
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24">
+        <path d="M4 9.2h3.6L12 5.4c.6-.5 1.6-.1 1.6.7v11.8c0 .8-1 1.2-1.6.7L7.6 14.8H4a1.6 1.6 0 0 1-1.6-1.6v-2.4A1.6 1.6 0 0 1 4 9.2Z" fill="url(#g-aqua)"/>
+        <path d="m16.4 9.4 4.6 5.2M21 9.4l-4.6 5.2" stroke="url(#g-coral)" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-voice" viewBox="0 0 24 24">
+        <path d="M4 9.2h3.6L12 5.4c.6-.5 1.6-.1 1.6.7v11.8c0 .8-1 1.2-1.6.7L7.6 14.8H4a1.6 1.6 0 0 1-1.6-1.6v-2.4A1.6 1.6 0 0 1 4 9.2Z" fill="url(#g-aqua)"/>
+        <path d="M16.2 8.6a5 5 0 0 1 0 6.8M18.8 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="url(#g-leaf)" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24">
+        <path d="m3.4 8.2 4.4 3.1 4.2-5.6 4.2 5.6 4.4-3.1-1.6 8.8H5Z" fill="url(#g-gold)"/>
+        <rect x="5" y="18" width="14" height="2.6" rx="1.3" fill="url(#g-gold)"/>
+        <circle cx="8" cy="11.4" r="1.1" fill="#ffffff" opacity=".8"/>
+        <circle cx="12" cy="9.6" r="1.1" fill="#ffffff" opacity=".8"/>
+        <circle cx="16" cy="11.4" r="1.1" fill="#ffffff" opacity=".8"/>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M5.2 6.8h13.6l-1.3 13.1a2 2 0 0 1-2 1.8H8.5a2 2 0 0 1-2-1.8Z" fill="url(#g-coral)"/>
+        <rect x="3.6" y="3.8" width="16.8" height="3.2" rx="1.6" fill="url(#g-aqua)"/>
+        <path d="M9.8 3.8V2.6h4.4v1.2" fill="url(#g-aqua)"/>
+        <path d="M9.6 10.2v7.6M14.4 10.2v7.6" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.6" fill="url(#g-cyan)"/>
+        <circle cx="12" cy="12" r="6.1" fill="#ffffff" opacity=".65"/>
+        <path d="M12 7.8V12l3 1.8" fill="none" stroke="#0b5e86" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24">
+        <path d="M12 2.2 14 9l6.8 2-6.8 2-2 6.8-2-6.8L3.2 11 10 9Z" fill="url(#g-cyan)"/>
+        <path d="M19 3.4l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z" fill="url(#g-leaf)"/>
+        <circle cx="5.6" cy="18.4" r="1.6" fill="url(#g-gold)"/>
+      </symbol>
+      <symbol id="i-warning" viewBox="0 0 24 24">
+        <path d="M10.6 3.6a1.6 1.6 0 0 1 2.8 0l8 14a1.6 1.6 0 0 1-1.4 2.4H4a1.6 1.6 0 0 1-1.4-2.4Z" fill="url(#g-gold)"/>
+        <rect x="11.1" y="8.4" width="1.8" height="5.6" rx=".9" fill="#7a4b00"/>
+        <circle cx="12" cy="16.8" r="1.2" fill="#7a4b00"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="url(#g-leaf)"/>
+        <path d="m7.8 12.2 2.8 2.8 5.6-6" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24">
+        <path d="M9 4.4H5.8A1.8 1.8 0 0 0 4 6.2v11.6a1.8 1.8 0 0 0 1.8 1.8H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10.4 12h9.4m0 0-3.4-3.4M19.8 12l-3.4 3.4" fill="none" stroke="url(#g-aqua)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="url(#g-aqua)" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M19.8 3.4v4.8h-4.8" fill="none" stroke="url(#g-leaf)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
   </svg>
 
-  <header class="appbar">
-    <div class="appbar__inner">
-      <a class="wordmark" href="/">
-        <span class="wordmark__mark" aria-hidden="true"><svg class="ico"><use href="#i-drop"></use></svg></span>
-        <span class="wordmark__text"><span class="wordmark__name">TFTP <b>DROP</b></span><small>UDP 6969 · LAN</small></span>
-      </a>
+  <div class="scene" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="sun"></div>
+    <div class="aurora aurora--a"></div>
+    <div class="aurora aurora--b"></div>
+    <div class="aurora aurora--c"></div>
+    <div class="bokeh bokeh--1"></div>
+    <div class="bokeh bokeh--2"></div>
+    <div class="bokeh bokeh--3"></div>
+    <div class="bokeh bokeh--4"></div>
+    <span class="bubble b1"></span><span class="bubble b2"></span><span class="bubble b3"></span>
+    <span class="bubble b4"></span><span class="bubble b5"></span><span class="bubble b6"></span>
+    <span class="bubble b7"></span><span class="bubble b8"></span><span class="bubble b9"></span>
+    <span class="bubble b10"></span><span class="bubble b11"></span><span class="bubble b12"></span>
+    <span class="drop d1"></span><span class="drop d2"></span><span class="drop d3"></span>
+    <span class="drop d4"></span><span class="drop d5"></span>
+    <svg class="hills" viewBox="0 0 1440 420" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="hill-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c9f7a2"/><stop offset="1" stop-color="#6ed873"/>
+        </linearGradient>
+        <linearGradient id="hill-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a4ef8a"/><stop offset="1" stop-color="#35b967"/>
+        </linearGradient>
+        <linearGradient id="hill-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#83e57b"/><stop offset="1" stop-color="#1c9a5b"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 250c180-42 318 42 486 16 168-26 292-104 470-74s304 116 484 66v162H0Z" fill="url(#hill-far)" opacity=".78"/>
+      <path d="M0 312c164-42 306 26 474 4 168-22 292-84 468-54s296 86 498 40v118H0Z" fill="url(#hill-mid)" opacity=".9"/>
+      <path d="M0 362c196-30 358 30 536 12 178-18 320-52 500-30 180 22 300 62 404 40v36H0Z" fill="url(#hill-near)"/>
+      <path d="M0 312c164-42 306 26 474 4 168-22 292-84 468-54s296 86 498 40" fill="none" stroke="#ffffff" stroke-width="2" opacity=".35"/>
+    </svg>
+    <div class="grain"></div>
+  </div>
 
-      <nav class="tabs workspace-only" id="nav-links" aria-label="Điều hướng không gian làm việc" hidden>
-        <a href="#files-panel" data-nav="files">Tệp</a>
-        <a href="#chat-panel" data-nav="chat">Trò chuyện</a>
-        <a href="#admin" id="nav-admin" data-nav="admin" hidden>Quản trị</a>
-      </nav>
+  <header class="topbar aero">
+    <a class="brand" href="/" aria-label="TFTP DROP, trang chủ">
+      <span class="brand__orb" aria-hidden="true"><svg class="ico ico--drop"><use href="#i-drop"></use></svg></span>
+      <span class="brand__text"><strong>TFTP <span>DROP</span></strong><small>LAN OASIS</small></span>
+    </a>
 
-      <label class="search workspace-only" id="search-field" hidden>
-        <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
-        <input id="search" type="search" placeholder="Tìm tệp hoặc tin nhắn" aria-label="Tìm tệp hoặc tin nhắn" autocomplete="off">
-      </label>
+    <nav class="nav-links workspace-only" id="nav-links" aria-label="Điều hướng không gian làm việc" hidden>
+      <a href="#files-panel">Tệp</a>
+      <a href="#chat-panel">Trò chuyện</a>
+      <a href="#admin" id="nav-admin" hidden>Quản trị</a>
+    </nav>
 
-      <div class="appbar__end">
-        <span class="lan-state" id="lan-chip"><i aria-hidden="true"></i> LAN</span>
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện">
-          <svg class="ico" aria-hidden="true"><use href="#i-moon"></use></svg>
+    <label class="search workspace-only" id="search-field" hidden>
+      <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
+      <input id="search" type="search" placeholder="Tìm tệp, tin nhắn…" aria-label="Tìm tệp hoặc tin nhắn" autocomplete="off">
+    </label>
+
+    <div class="topbar__end">
+      <span class="lan-chip" id="lan-chip"><i aria-hidden="true"></i><span>MẠNG NỘI BỘ</span></span>
+      <div id="account" class="account" hidden>
+        <span class="avatar" id="user-avatar" aria-hidden="true">A</span>
+        <span class="account__copy">
+          <strong id="username">alice</strong>
+          <span class="badge" id="user-role">Thành viên</span>
+        </span>
+        <button id="logout" class="gel gel--glass gel--sm" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg>
+          <span>Đăng xuất</span>
         </button>
-        <div id="account" class="account" hidden>
-          <span class="avatar" id="user-avatar" aria-hidden="true">A</span>
-          <span class="account__copy">
-            <strong id="username">alice</strong>
-            <span class="badge" id="user-role">Thành viên</span>
-          </span>
-          <button id="logout" class="icon-btn" type="button" aria-label="Đăng xuất" title="Đăng xuất">
-            <svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg>
-          </button>
-        </div>
       </div>
     </div>
   </header>
 
-  <main class="page" id="main">
-    <p id="boot-status" class="notice" role="status">Đang kết nối máy chủ LAN…</p>
-    <button id="reconnect" class="gel gel--accent" type="button" hidden>Thử kết nối lại</button>
+  <main class="shell">
+    <h1 class="sr-only">TFTP DROP — cổng chia sẻ tệp và trò chuyện trong mạng LAN</h1>
+    <p id="boot-status" class="notice boot" role="status">Đang kết nối máy chủ LAN…</p>
+    <button id="reconnect" class="gel gel--aqua" type="button" hidden>Thử kết nối lại</button>
     <noscript><p class="notice is-error">Vui lòng bật JavaScript để đăng nhập, truyền tệp và trò chuyện.</p></noscript>
 
     <section id="auth" class="auth" hidden aria-label="Truy cập cổng LAN">
-      <div class="auth__brief">
-        <p class="eyebrow">MẠNG NỘI BỘ · KHÔNG ĐÁM MÂY</p>
-        <h1>Tệp và trò chuyện,<br><em>ngay trong mạng của bạn.</em></h1>
-        <p class="lede">Một kho tệp chung và một phòng chat cho những người đang cùng kết nối. Không tài khoản đám mây, không quảng cáo, không dữ liệu rời khỏi máy chủ LAN.</p>
-
-        <div class="lan-map" aria-hidden="true">
-          <svg viewBox="0 0 520 168" role="presentation">
-            <path class="lan-map__wire" d="M92 84h100M328 84h100"/>
-            <path class="lan-map__pulse" d="M92 84h100M328 84h100"/>
-            <rect class="lan-map__node" x="16" y="58" width="76" height="52" rx="3"/>
-            <rect class="lan-map__node lan-map__node--server" x="192" y="44" width="136" height="80" rx="3"/>
-            <rect class="lan-map__node" x="428" y="58" width="76" height="52" rx="3"/>
-            <text class="lan-map__label" x="54" y="80">THIẾT BỊ</text>
-            <text class="lan-map__label" x="54" y="96">CỦA BẠN</text>
-            <text class="lan-map__label lan-map__label--accent" x="260" y="76">TFTP : 6969</text>
-            <text class="lan-map__label" x="260" y="92">KHO TỆP</text>
-            <text class="lan-map__label" x="466" y="80">PHÒNG</text>
-            <text class="lan-map__label" x="466" y="96">CHUNG</text>
-            <circle class="lan-map__dot" cx="192" cy="84" r="3"/>
-            <circle class="lan-map__dot" cx="328" cy="84" r="3"/>
-          </svg>
-          <p class="lan-map__caption">HTTP nội bộ · TFTP UDP 6969 · không mã hóa TLS</p>
-        </div>
-
-        <ul class="auth__points">
-          <li><span class="mono">01</span><div><strong>Kho tệp chung</strong><p>Gửi, tải và quản lý tệp trên máy chủ TFTP nội bộ.</p></div></li>
-          <li><span class="mono">02</span><div><strong>Phòng chat trực tiếp</strong><p>Tin nhắn đến qua SSE, tự chuyển sang polling khi mất kết nối.</p></div></li>
-          <li><span class="mono">03</span><div><strong>Quản trị rõ ràng</strong><p>Khóa tài khoản, hạn chế chat và lưu vết kiểm duyệt.</p></div></li>
+      <div class="auth__intro">
+        <p class="eyebrow">CÙNG MỘT MẠNG · CÙNG MỘT KHOẢNG TRỜI</p>
+        <h1>Một không gian xanh<br><span>cho tệp và trò chuyện.</span></h1>
+        <p class="lead">Gửi tài liệu, tải tệp và trò chuyện với mọi người trong mạng LAN — tất cả trong một cửa sổ trong veo, không quảng cáo, không đám mây bên ngoài.</p>
+        <ul class="features">
+          <li>
+            <span class="feature__icon"><svg class="ico"><use href="#i-files"></use></svg></span>
+            <div><strong>Tệp ngay trong tầm tay</strong><p>Tải lên, xem và tải về từ máy chủ TFTP nội bộ.</p></div>
+          </li>
+          <li>
+            <span class="feature__icon"><svg class="ico"><use href="#i-chat"></use></svg></span>
+            <div><strong>Trò chuyện tức thì</strong><p>Một phòng chat chung, cập nhật mỗi vài giây.</p></div>
+          </li>
+          <li>
+            <span class="feature__icon"><svg class="ico"><use href="#i-shield"></use></svg></span>
+            <div><strong>Quản trị an toàn</strong><p>Khóa tài khoản, hạn chế chat và dọn lịch sử khi cần.</p></div>
+          </li>
         </ul>
+        <p class="footnote">Thiết bị cần kết nối cùng mạng với máy chủ. HTTP nội bộ, không mã hóa TLS.</p>
       </div>
 
-      <div class="auth__card">
-        <header class="auth__head">
-          <p class="eyebrow">CỔNG VÀO</p>
-          <h2 id="auth-title">Chào mừng trở lại</h2>
+      <div class="auth__card aero window">
+        <header class="window__bar">
+          <span class="window__icon"><svg class="ico"><use href="#i-sparkle"></use></svg></span>
+          <div class="window__title">
+            <p class="window__eyebrow">CỔNG VÀO</p>
+            <h2 id="auth-title">Chào mừng trở lại</h2>
+          </div>
         </header>
-
-        <div class="tabs tabs--auth" role="group" aria-label="Chọn đăng nhập hoặc đăng ký">
-          <button id="login-tab" type="button" aria-pressed="true">Đăng nhập</button>
-          <button id="register-tab" type="button" aria-pressed="false">Tạo tài khoản</button>
+        <div class="window__body auth__body">
+          <div class="tabs" role="group" aria-label="Chọn đăng nhập hoặc đăng ký">
+            <button id="login-tab" type="button" aria-pressed="true">Đăng nhập</button>
+            <button id="register-tab" type="button" aria-pressed="false">Tạo tài khoản</button>
+          </div>
+          <p id="auth-copy" class="muted">Đăng nhập để truy cập tệp và phòng chat.</p>
+          <form id="auth-form" autocomplete="on">
+            <div class="field">
+              <label for="auth-name">Tên tài khoản</label>
+              <input id="auth-name" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" autocomplete="username" aria-describedby="name-help" placeholder="alice_nguyen">
+              <p id="name-help" class="hint">3–32 ký tự: chữ không dấu, số hoặc dấu _.</p>
+            </div>
+            <div class="field">
+              <label for="auth-password">Mật khẩu</label>
+              <input id="auth-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" aria-describedby="password-help" placeholder="Tối thiểu 8 ký tự">
+              <p id="password-help" class="hint">Từ 8 đến 128 ký tự.</p>
+            </div>
+            <div class="field" id="confirm-field" hidden>
+              <label for="auth-confirm">Nhập lại mật khẩu</label>
+              <input id="auth-confirm" type="password" maxlength="128" autocomplete="new-password">
+            </div>
+            <p id="auth-error" class="error" role="alert" hidden></p>
+            <button id="auth-submit" class="gel gel--aqua gel--block" type="submit" disabled>
+              <span>Vào không gian chung</span><span aria-hidden="true">→</span>
+            </button>
+          </form>
+          <p class="auth__note"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Tài khoản chỉ lưu trên máy chủ LAN này.</p>
         </div>
-        <p id="auth-copy" class="muted">Đăng nhập để truy cập tệp và phòng chat.</p>
-
-        <form id="auth-form" autocomplete="on">
-          <div class="field">
-            <label for="auth-name">Tên tài khoản</label>
-            <input id="auth-name" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" autocomplete="username" aria-describedby="name-help" placeholder="alice_nguyen">
-            <p id="name-help" class="hint">3–32 ký tự: chữ không dấu, số hoặc dấu _.</p>
-          </div>
-          <div class="field">
-            <label for="auth-password">Mật khẩu</label>
-            <input id="auth-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" aria-describedby="password-help" placeholder="Tối thiểu 8 ký tự">
-            <p id="password-help" class="hint">Từ 8 đến 128 ký tự.</p>
-          </div>
-          <div class="field" id="confirm-field" hidden>
-            <label for="auth-confirm">Nhập lại mật khẩu</label>
-            <input id="auth-confirm" type="password" maxlength="128" autocomplete="new-password">
-          </div>
-          <p id="auth-error" class="error" role="alert" hidden></p>
-          <button id="auth-submit" class="gel gel--accent gel--block" type="submit" disabled>
-            <span>Vào không gian chung</span><span aria-hidden="true">→</span>
-          </button>
-        </form>
-        <p class="auth__note"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Tài khoản chỉ lưu trên máy chủ LAN này.</p>
       </div>
     </section>
 
     <section id="workspace" class="workspace" hidden aria-label="Không gian chia sẻ">
-      <header class="workspace-head">
-        <div class="workspace-head__copy">
+      <div class="welcome aero">
+        <div class="welcome__main">
           <p class="eyebrow" id="workspace-date">KHÔNG GIAN CHUNG</p>
           <h1 id="greeting">Chào buổi sáng, <span>bạn.</span></h1>
-          <p class="lede">Tệp và cuộc trò chuyện của mọi người trong mạng LAN.</p>
+          <p class="welcome__sub">Bầu trời hôm nay trong veo — tệp và cuộc trò chuyện đang chờ bạn.</p>
         </div>
-        <dl class="readouts" aria-label="Tình trạng không gian">
-          <div class="readout">
-            <dt class="mono">Tệp</dt>
-            <dd id="stat-files">0</dd>
+        <div class="instruments" role="group" aria-label="Tình trạng không gian">
+          <div class="instrument">
+            <span class="instrument__icon instrument__icon--aqua"><svg class="ico"><use href="#i-files"></use></svg></span>
+            <span class="instrument__copy"><small>TỆP</small><strong id="stat-files">0</strong></span>
           </div>
-          <div class="readout">
-            <dt class="mono">Tin nhắn</dt>
-            <dd id="stat-messages">0</dd>
+          <div class="instrument">
+            <span class="instrument__icon instrument__icon--leaf"><svg class="ico"><use href="#i-chat"></use></svg></span>
+            <span class="instrument__copy"><small>TIN NHẮN</small><strong id="stat-messages">0</strong></span>
           </div>
-          <div class="readout">
-            <dt class="mono">Kết nối</dt>
-            <dd id="stat-status">chờ</dd>
+          <div class="instrument">
+            <span class="instrument__icon instrument__icon--gold"><svg class="ico"><use href="#i-shield"></use></svg></span>
+            <span class="instrument__copy"><small>KẾT NỐI</small><strong id="stat-status">ổn định</strong></span>
           </div>
-        </dl>
-      </header>
+        </div>
+      </div>
 
-      <div class="workspace-grid">
-        <section class="panel files" id="files-panel" aria-labelledby="files-heading">
-          <header class="panel-head">
-            <div class="panel-head__title">
-              <p class="eyebrow">01 / KHO TỆP</p>
+      <div class="workspace__grid">
+        <section class="aero window files" id="files-panel" aria-labelledby="files-heading">
+          <header class="window__bar">
+            <span class="window__icon"><svg class="ico"><use href="#i-files"></use></svg></span>
+            <div class="window__title">
+              <p class="window__eyebrow">01 / CHIA SẺ</p>
               <h2 id="files-heading">Tệp trên máy chủ <span class="count" id="file-count">0</span></h2>
             </div>
-            <button id="refresh-files" class="gel gel--ghost gel--sm" type="button">
+            <button id="refresh-files" class="gel gel--glass gel--sm" type="button">
               <svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Làm mới</span>
             </button>
           </header>
 
-          <div class="panel-body">
+          <div class="window__body">
             <form id="upload-form" class="upload" aria-label="Gửi tệp lên máy chủ">
               <div class="drop-zone" id="drop-zone">
-                <span class="drop-zone__icon" aria-hidden="true"><svg class="ico"><use href="#i-upload"></use></svg></span>
+                <span class="drop-zone__orb" aria-hidden="true"><svg class="ico"><use href="#i-upload"></use></svg></span>
                 <div class="drop-zone__copy">
                   <label for="upload-file">Kéo thả tệp vào đây</label>
                   <p class="hint" id="upload-limit">Tối đa 100 MB mỗi tệp.</p>
                   <p class="hint drop-zone__file" id="upload-name" aria-live="polite">Chưa chọn tệp nào</p>
                 </div>
                 <input id="upload-file" name="file" type="file" class="sr-only" aria-describedby="upload-limit">
-                <div class="drop-zone__actions">
-                  <button id="choose-file" class="gel gel--ghost" type="button">Chọn tệp</button>
-                  <button id="upload-submit" class="gel gel--accent" type="submit">Gửi tệp <span aria-hidden="true">↑</span></button>
-                </div>
+                <button id="choose-file" class="gel gel--glass" type="button">
+                  <svg class="ico" aria-hidden="true"><use href="#i-files"></use></svg><span>Chọn tệp</span>
+                </button>
+                <button id="upload-submit" class="gel" type="submit">Gửi tệp <span aria-hidden="true">↑</span></button>
               </div>
               <div class="progress" id="progress" role="progressbar" aria-label="Tiến trình gửi tệp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
                 <span class="progress__fill" id="progress-fill"></span>
@@ -287,88 +342,85 @@
             <div class="table-wrap">
               <table class="files-table">
                 <caption class="sr-only">Danh sách tệp chia sẻ trên máy chủ</caption>
-                <thead><tr><th scope="col">Tên tệp</th><th scope="col">Dung lượng</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead>
+                <thead><tr><th scope="col">TÊN TỆP</th><th scope="col">DUNG LƯỢNG</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead>
                 <tbody id="file-list"></tbody>
               </table>
               <p id="files-empty" class="empty" hidden>
-                <span class="empty__icon" aria-hidden="true"><svg class="ico"><use href="#i-files"></use></svg></span>
+                <span class="empty__orb" aria-hidden="true"><svg class="ico"><use href="#i-files"></use></svg></span>
                 <strong>Chưa có tệp nào</strong>
                 <span>Gửi tệp đầu tiên để bắt đầu chia sẻ.</span>
               </p>
             </div>
-            <p class="panel-foot">Danh sách dùng chung cho các thành viên đã đăng nhập.</p>
+            <p class="panel-footnote">Danh sách dùng chung cho các thành viên đã đăng nhập.</p>
           </div>
         </section>
 
-        <section class="panel chat" id="chat-panel" aria-labelledby="chat-heading">
-          <header class="panel-head">
-            <div class="panel-head__title">
-              <p class="eyebrow">02 / PHÒNG CHUNG</p>
-              <h2 id="chat-heading">Trò chuyện</h2>
+        <section class="aero window chat" id="chat-panel" aria-labelledby="chat-heading">
+          <header class="window__bar">
+            <span class="window__icon"><svg class="ico"><use href="#i-chat"></use></svg></span>
+            <div class="window__title">
+              <p class="window__eyebrow">02 / TRÒ CHUYỆN</p>
+              <h2 id="chat-heading">Phòng chat chung</h2>
             </div>
-            <span id="chat-state" class="status-pill" role="status">Đang kết nối</span>
+            <span id="chat-state" class="pill pill--live" role="status"><i aria-hidden="true"></i> Đang kết nối</span>
           </header>
 
           <div class="chat__body">
-            <div id="chat-restriction" class="alert" role="status" hidden>
+            <div id="chat-restriction" class="alert alert--warn" role="status" hidden>
               <svg class="ico" aria-hidden="true"><use href="#i-mute"></use></svg>
               <div><strong>Bạn đang bị hạn chế gửi tin nhắn</strong><p id="restriction-text"></p></div>
             </div>
             <div id="messages" class="messages" role="log" aria-label="Tin nhắn trong phòng chung" aria-live="polite" aria-relevant="additions">
               <p id="chat-empty" class="empty">
-                <span class="empty__icon" aria-hidden="true"><svg class="ico"><use href="#i-chat"></use></svg></span>
+                <span class="empty__orb" aria-hidden="true"><svg class="ico"><use href="#i-chat"></use></svg></span>
                 <strong>Chưa có tin nhắn</strong>
-                <span>Bắt đầu bằng một lời chào.</span>
+                <span>Bắt đầu bằng một lời chào!</span>
               </p>
             </div>
             <button id="new-messages" class="new-messages" type="button" hidden>Tin nhắn mới <span aria-hidden="true">↓</span></button>
           </div>
 
-          <form id="chat-form" class="composer">
+          <form id="chat-form" class="compose">
             <label class="sr-only" for="chat-body">Tin nhắn của bạn</label>
-            <div class="composer__field">
+            <div class="compose__field">
               <textarea id="chat-body" name="body" rows="2" maxlength="2000" required placeholder="Viết lời nhắn cho mọi người…" aria-describedby="chat-help"></textarea>
-              <button id="chat-submit" class="gel gel--accent gel--icon" type="submit" aria-label="Gửi tin nhắn">
-                <svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg>
-              </button>
+              <button id="chat-submit" class="gel gel--aqua" type="submit"><span>Gửi</span><span aria-hidden="true">↗</span></button>
             </div>
-            <div class="composer__meta">
+            <div class="compose__meta">
               <span id="chat-help" class="hint">Enter để gửi · Shift + Enter xuống dòng</span>
-              <span class="hint mono" id="chat-counter">0/2000</span>
+              <span class="hint" id="chat-counter">0/2000</span>
             </div>
             <p id="chat-error" class="error" role="alert" hidden></p>
           </form>
         </section>
       </div>
 
-      <section class="panel admin" id="admin" aria-labelledby="admin-heading" hidden>
-        <header class="panel-head">
-          <div class="panel-head__title">
-            <p class="eyebrow">03 / QUẢN TRỊ</p>
+      <section class="aero window admin" id="admin" aria-labelledby="admin-heading" hidden>
+        <header class="window__bar">
+          <span class="window__icon window__icon--shield"><svg class="ico"><use href="#i-shield"></use></svg></span>
+          <div class="window__title">
+            <p class="window__eyebrow">03 / QUẢN TRỊ</p>
             <h2 id="admin-heading">Bảng điều khiển</h2>
           </div>
-          <span id="admin-state" class="badge is-admin"><svg class="ico" aria-hidden="true"><use href="#i-crown"></use></svg> Quản trị viên</span>
-          <button id="admin-refresh" class="gel gel--ghost gel--sm" type="button">
+          <span id="admin-state" class="pill pill--admin"><svg class="ico" aria-hidden="true"><use href="#i-crown"></use></svg> Quản trị viên</span>
+          <button id="admin-refresh" class="gel gel--glass gel--sm" type="button">
             <svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Đồng bộ</span>
           </button>
         </header>
 
-        <div class="panel-body admin__body">
+        <div class="window__body admin__body">
           <div class="stats" role="group" aria-label="Số liệu cộng đồng">
-            <article class="stat"><span class="stat__label mono">Thành viên</span><strong id="stat-users">0</strong><span class="stat__icon"><svg class="ico"><use href="#i-users"></use></svg></span></article>
-            <article class="stat"><span class="stat__label mono">Quản trị</span><strong id="stat-admins">0</strong><span class="stat__icon"><svg class="ico"><use href="#i-crown"></use></svg></span></article>
-            <article class="stat"><span class="stat__label mono">Đang khóa</span><strong id="stat-banned">0</strong><span class="stat__icon"><svg class="ico"><use href="#i-ban"></use></svg></span></article>
-            <article class="stat"><span class="stat__label mono">Hạn chế chat</span><strong id="stat-muted">0</strong><span class="stat__icon"><svg class="ico"><use href="#i-mute"></use></svg></span></article>
-            <article class="stat"><span class="stat__label mono">Tin nhắn</span><strong id="stat-total-messages">0</strong><span class="stat__icon"><svg class="ico"><use href="#i-chat"></use></svg></span></article>
+            <article class="stat stat--aqua"><span class="stat__icon"><svg class="ico"><use href="#i-users"></use></svg></span><strong id="stat-users">0</strong><span>Thành viên</span></article>
+            <article class="stat stat--gold"><span class="stat__icon"><svg class="ico"><use href="#i-crown"></use></svg></span><strong id="stat-admins">0</strong><span>Quản trị</span></article>
+            <article class="stat stat--coral"><span class="stat__icon"><svg class="ico"><use href="#i-ban"></use></svg></span><strong id="stat-banned">0</strong><span>Đang bị khóa</span></article>
+            <article class="stat stat--leaf"><span class="stat__icon"><svg class="ico"><use href="#i-mute"></use></svg></span><strong id="stat-muted">0</strong><span>Hạn chế chat</span></article>
+            <article class="stat stat--cyan"><span class="stat__icon"><svg class="ico"><use href="#i-chat"></use></svg></span><strong id="stat-total-messages">0</strong><span>Tin nhắn</span></article>
           </div>
 
           <div class="admin__grid">
             <section class="members-panel" aria-labelledby="members-heading">
-              <div class="panel-head panel-head--sub">
-                <div class="panel-head__title">
-                  <p class="eyebrow">THÀNH VIÊN</p>
-                  <h3 id="members-heading">Quyền truy cập &amp; trò chuyện</h3>
-                </div>
+              <div class="panel-head">
+                <div><p class="eyebrow">THÀNH VIÊN</p><h3 id="members-heading">Quyền truy cập &amp; trò chuyện</h3></div>
                 <button id="clear-chat" class="gel gel--danger gel--sm" type="button">
                   <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg><span>Xóa toàn bộ lịch sử chat</span>
                 </button>
@@ -376,7 +428,7 @@
               <p class="hint members-panel__hint">Khóa tài khoản sẽ thu hồi mọi phiên đang mở. Quản trị viên cần được hạ quyền trước khi khóa hoặc hạn chế chat.</p>
               <div id="members" class="members">
                 <p class="empty" id="members-empty">
-                  <span class="empty__icon" aria-hidden="true"><svg class="ico"><use href="#i-users"></use></svg></span>
+                  <span class="empty__orb" aria-hidden="true"><svg class="ico"><use href="#i-users"></use></svg></span>
                   <strong>Đang tải thành viên…</strong>
                 </p>
               </div>
@@ -384,24 +436,33 @@
 
             <div class="admin__side">
               <aside class="log-panel" aria-labelledby="log-heading">
-                <div class="panel-head panel-head--sub">
-                  <div class="panel-head__title">
-                    <p class="eyebrow">NHẬT KÝ</p>
-                    <h3 id="log-heading">Kiểm duyệt gần đây</h3>
-                  </div>
+                <div class="panel-head">
+                  <div><p class="eyebrow">NHẬT KÝ</p><h3 id="log-heading">Kiểm duyệt gần đây</h3></div>
                 </div>
                 <ol id="actions-log" class="log"></ol>
                 <p class="hint log-panel__hint">Mọi thao tác quản trị được ghi lại kèm người thực hiện.</p>
               </aside>
 
               <section class="quick-panel" aria-labelledby="quick-heading">
-                <p class="eyebrow">QUY TẮC</p>
+                <p class="eyebrow">MẸO NHANH</p>
                 <h3 id="quick-heading">Kiểm duyệt an toàn</h3>
-                <ul class="rules">
-                  <li><strong>Khóa</strong> thu hồi mọi phiên đang mở ngay khi xác nhận.</li>
-                  <li><strong>Hạn chế chat</strong> vẫn cho thành viên đọc phòng chat.</li>
-                  <li><strong>Cấp quyền</strong> chỉ áp dụng khi tài khoản không bị khóa hay hạn chế.</li>
-                  <li><strong>Xóa lịch sử</strong> không thể hoàn tác — kiểm tra kỹ trước khi xác nhận.</li>
+                <ul class="quick-list">
+                  <li>
+                    <span class="quick-icon quick-icon--coral"><svg class="ico" aria-hidden="true"><use href="#i-ban"></use></svg></span>
+                    <p><strong>Khóa</strong> thu hồi mọi phiên đang mở ngay khi xác nhận.</p>
+                  </li>
+                  <li>
+                    <span class="quick-icon quick-icon--gold"><svg class="ico" aria-hidden="true"><use href="#i-mute"></use></svg></span>
+                    <p><strong>Hạn chế chat</strong> vẫn cho thành viên đọc phòng chat.</p>
+                  </li>
+                  <li>
+                    <span class="quick-icon quick-icon--leaf"><svg class="ico" aria-hidden="true"><use href="#i-crown"></use></svg></span>
+                    <p><strong>Cấp quyền</strong> chỉ áp dụng khi tài khoản không bị khóa hay hạn chế.</p>
+                  </li>
+                  <li>
+                    <span class="quick-icon quick-icon--aqua"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg></span>
+                    <p><strong>Xóa lịch sử</strong> không thể hoàn tác — kiểm tra kỹ trước khi xác nhận.</p>
+                  </li>
                 </ul>
               </section>
             </div>
@@ -410,8 +471,8 @@
       </section>
 
       <footer class="footer">
-        <span class="footer__brand">TFTP DROP <span class="mono">/ LAN</span></span>
-        <span>HTTP nội bộ · không mã hóa TLS · dữ liệu lưu trên máy chủ</span>
+        <span class="footer__brand"><span class="footer__orb" aria-hidden="true"></span> TFTP DROP <span class="muted">/ LAN OASIS</span></span>
+        <span class="muted">Kết nối nội bộ · HTTP không mã hóa · Dữ liệu lưu trên máy chủ</span>
       </footer>
     </section>
   </main>

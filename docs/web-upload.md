@@ -7,10 +7,6 @@ kiểm duyệt và tin nhắn qua các lần khởi động.
 
 ## Cài đặt và chạy
 
-Giao diện portal dùng font Việt hoá self-host, có dark mode và nút đổi theme,
-bố cục responsive; thiết kế và hợp đồng DOM cho JavaScript nằm ở
-[`web-ui.md`](web-ui.md).
-
 Trên Windows, mở `tftp.bat`: launcher tự khởi động TFTP qua `127.0.0.1:6969`
 trong GUI rồi mở gateway web. Đợi GUI báo **Server đang chạy** trước khi gửi file.
 Nếu mở GUI thủ công bằng `python -m tftp.tftp_gui` thì vẫn cần bấm

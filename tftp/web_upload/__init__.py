@@ -1065,7 +1065,8 @@ def main(argv=None) -> int:
             store.set_role(target["id"], ADMIN)
     except (ValueError, StoreError) as exc:
         parser.error(str(exc))
-    from waitress import serve
+    # waitress không kèm py.typed nên mypy báo import-untyped trên CI.
+    from waitress import serve  # type: ignore[import-untyped]
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     LOG.info("LAN portal: http://%s:%s; TFTP=%s; root=%s", host, args.port,

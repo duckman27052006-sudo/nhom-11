@@ -1,4 +1,4 @@
-﻿"""Unit test cho supervisor `tftp/tftp_run.py` (không mở tiến trình con)."""
+"""Unit test cho supervisor `tftp/tftp_run.py` (không mở tiến trình con)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,12 @@ from tftp import tftp_run
 
 def free_tcp_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def free_udp_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
 
@@ -36,7 +42,9 @@ class TestPortChecks(unittest.TestCase):
         self.assertTrue(tftp_run.udp_free(port))
 
     def test_ports_busy_lists_both_ports(self):
-        self.assertEqual(tftp_run.ports_busy("127.0.0.1", 1, 2), [])
+        # Dùng cổng ephemeral: cổng thấp như 1/2 cần quyền root trên Linux nên
+        # bind thất bại và bị báo nhầm là "đang bận".
+        self.assertEqual(tftp_run.ports_busy("127.0.0.1", free_tcp_port(), free_udp_port()), [])
 
 
 class TestParser(unittest.TestCase):

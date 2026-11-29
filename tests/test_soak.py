@@ -371,6 +371,12 @@ class TestConcurrentLoad(unittest.TestCase):
 
 
 @unittest.skipIf(_skip_all(), "TFTP_SKIP_SOAK được đặt")
+@unittest.skipIf(
+    os.environ.get("CI") and sys.platform == "win32",
+    "proxy UDP bỏ gói ngẫu nhiên không ổn định trên runner Windows dùng chung: "
+    "server có thể cần tới timeout×retries mới đóng phiên. Kịch bản này vẫn "
+    "chạy trên CI Linux và khi chạy cục bộ",
+)
 class TestPacketLoss(unittest.TestCase):
     """Môi trường mất gói: phải hoàn tất nhờ retransmission, không mất dữ liệu."""
 

@@ -1,4 +1,4 @@
-"""Test RFC 7440 — TFTP Windowsize Option.
+﻿"""Test RFC 7440 — TFTP Windowsize Option.
 
 Phía gửi giữ cửa sổ tối đa `windowsize` DATA trước khi chờ ACK; phía nhận của
 project ACK từng block (ACK luỹ tiến), nên chỉ cần kiểm tra cửa sổ phía gửi
@@ -152,7 +152,7 @@ class TestWindowsizeTransfer(unittest.TestCase):
                     logger=QUIET,
                 )
                 client.upload(str(source), "lossy-up.bin")
-                self.assertTrue(srv.server.wait_for_idle(timeout=10.0))
+                self.assertTrue(srv.server.wait_for_idle(timeout=40.0))
                 self.assertEqual(srv.read("lossy-up.bin"), payload)
                 self.assertGreater(proxy.dropped, 0, "proxy phải thực sự bỏ gói")
             finally:

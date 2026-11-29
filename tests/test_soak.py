@@ -1,4 +1,4 @@
-"""Soak / stress test (bù mục 2.1 và 2.5 của REVIEW.md).
+﻿"""Soak / stress test (bù mục 2.1 và 2.5 của REVIEW.md).
 
 Các test ở đây nhắm vào ba câu hỏi mà bộ test cũ chưa trả lời:
 
@@ -393,7 +393,9 @@ class TestPacketLoss(unittest.TestCase):
                 self.assertGreater(proxy.dropped, 0, "proxy phải thực sự bỏ gói")
                 self.assertGreater(client.metrics.counter("packets.retransmitted"), 0)
                 # Client nhận ACK cuối trước khi server kịp cộng metrics phiên.
-                self.assertTrue(srv.server.wait_for_idle(timeout=10.0))
+                # Runner Windows dùng chung có thể chậm: dữ liệu đã nhận xong
+                # nhưng server cần thêm thời gian cộng metrics/đóng phiên.
+                self.assertTrue(srv.server.wait_for_idle(timeout=40.0))
                 server_metrics = srv.server.metrics
                 self.assertGreater(server_metrics.counter("packets.retransmitted"), 0)
                 self.assertEqual(server_metrics.counter("sessions.finished.ok"), 1)

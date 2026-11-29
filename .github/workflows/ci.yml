@@ -147,8 +147,14 @@ jobs:
   # Tương thích với implementation độc lập: tftpd-hpa + atftp.
   # Đây là bằng chứng duy nhất cho các đường OACK/netascii/TID mà self-test
   # không thể chứng minh.
+  #
+  # Mặc định TẮT: job cần tftpd-hpa + atftp nên chỉ chạy được trên runner
+  # Linux, trong khi máy phát triển dùng Windows. Bật lại bằng cách tạo biến
+  # repository ENABLE_INTEROP=true (Settings → Secrets and variables →
+  # Actions → Variables); script scripts/interop.sh vẫn giữ nguyên trong repo.
   interop:
     name: interop (tftpd-hpa + atftp)
+    if: ${{ vars.ENABLE_INTEROP == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

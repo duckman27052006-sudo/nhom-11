@@ -38,7 +38,13 @@ include = ["tftp*"]
 version = {attr = "tftp.__version__"}
 
 [tool.setuptools.package-data]
-"tftp.web_upload" = ["templates/*.html", "static/*.css", "static/*.js"]
+"tftp.web_upload" = [
+    "templates/*.html",
+    "static/*.css",
+    "static/*.js",
+    "static/fonts/*.woff2",
+    "static/fonts/*.txt",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

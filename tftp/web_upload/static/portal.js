@@ -4,7 +4,8 @@
   const $ = (id) => document.getElementById(id);
   const SESSION_ERROR = "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";
   const EMPTY_FILES = ["Chưa có tệp nào", "Gửi tệp đầu tiên để bắt đầu chia sẻ."];
-  const EMPTY_CHAT = ["Chưa có tin nhắn", "Bắt đầu bằng một lời chào!"];
+  const EMPTY_CHAT = ["Chưa có tin nhắn", "Bắt đầu bằng một lời chào."];
+  const THEME_KEY = "tftp-theme";
 
   const state = {
     csrf: "",
@@ -141,6 +142,52 @@
   }
 
   /* -------------------------------------------------------------------- api */
+
+  function systemPrefersDark() {
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+
+  function savedTheme() {
+    try {
+      const value = localStorage.getItem(THEME_KEY);
+      return value === "light" || value === "dark" ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function effectiveTheme() {
+    return savedTheme() || (systemPrefersDark() ? "dark" : "light");
+  }
+
+  function paintThemeControl() {
+    const button = $("theme-toggle");
+    if (!button) return;
+    const theme = effectiveTheme();
+    const use = button.querySelector("use");
+    if (use) use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+    const label = theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+
+  function applySavedTheme() {
+    const stored = savedTheme();
+    if (stored) document.documentElement.dataset.theme = stored;
+    else delete document.documentElement.dataset.theme;
+    paintThemeControl();
+  }
+
+  function toggleTheme() {
+    const next = effectiveTheme() === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* chế độ riêng tư: vẫn đổi được trong phiên hiện tại */
+    }
+    document.documentElement.dataset.theme = next;
+    paintThemeControl();
+  }
 
   async function api(path, options = {}) {
     const method = options.method || "GET";
@@ -1454,6 +1501,42 @@
     applySearch();
   });
 
+  $("theme-toggle").addEventListener("click", toggleTheme);
+  if (window.matchMedia) {
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      if (!savedTheme()) paintThemeControl();
+    };
+    if (typeof scheme.addEventListener === "function") scheme.addEventListener("change", onChange);
+    else if (typeof scheme.addListener === "function") scheme.addListener(onChange);
+  }
+
+  const navLinks = [...document.querySelectorAll("#nav-links a[data-nav]")];
+  if (navLinks.length && "IntersectionObserver" in window) {
+    const ratios = new Map();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) ratios.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
+      let best = null;
+      let bestRatio = 0;
+      for (const [section, ratio] of ratios) {
+        if (ratio > bestRatio) {
+          best = section;
+          bestRatio = ratio;
+        }
+      }
+      for (const link of navLinks) {
+        const active = Boolean(best) && link.getAttribute("href") === `#${best.id}`;
+        link.classList.toggle("is-active", active);
+        if (active) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+    }, { rootMargin: "-24% 0px -58% 0px", threshold: [0, 0.15, 0.4, 0.8] });
+    for (const link of navLinks) {
+      const section = document.querySelector(link.getAttribute("href"));
+      if (section) observer.observe(section);
+    }
+  }
+
   $("admin-refresh").addEventListener("click", () => loadAdmin({ button: $("admin-refresh") }));
   $("clear-chat").addEventListener("click", () => {
     if (!state.canModerate) return;
@@ -1476,5 +1559,6 @@
   }
   $("reconnect").addEventListener("click", () => start());
 
+  applySavedTheme();
   start();
 })();

@@ -343,6 +343,12 @@ class TestQuotaPolicy(unittest.TestCase):
             finally:
                 self._stop_server(server, thread)
 
+    @unittest.skipIf(
+        sys.platform == "win32",
+        "symlink trên Windows cần quyền đặc biệt và cách tính dung lượng root "
+        "khi có symlink khác POSIX; phần này được kiểm trên CI Linux, còn các "
+        "test quota khác vẫn chạy trên Windows",
+    )
     def test_quota_protects_active_files_tempfiles_and_symlinks(self):
         with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
             active = Path(root) / "active.bin"

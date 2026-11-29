@@ -269,11 +269,12 @@ class TestWebUpload(unittest.TestCase):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
+        config = {"FILE_ROOT": self.tftp_root,
+                  "DATA_DIR": Path(self.temp.name) / "health-down",
+                  "ALLOWED_HOSTS": TEST_HOSTS, "HEALTH_CACHE_SECONDS": 0,
+                  "HEALTH_TIMEOUT": 0.2}
         app = create_app(
-            {"FILE_ROOT": self.tftp_root,
-             "DATA_DIR": Path(self.temp.name) / "health-down",
-             "ALLOWED_HOSTS": TEST_HOSTS, "HEALTH_CACHE_SECONDS": 0,
-             "HEALTH_TIMEOUT": 0.2},
+            dict(config),
             allowed_networks=["192.168.10.0/24", "127.0.0.1/32"],
             tftp_host="127.0.0.1",
             tftp_port=port,
@@ -284,9 +285,18 @@ class TestWebUpload(unittest.TestCase):
         self.assertEqual(response.json["checks"]["database"], "ok")
         self.assertEqual(response.json["checks"]["tftp"], "unreachable")
 
-        store = app.extensions["web_store"]
+        # App mới và patch TRƯỚC request đầu tiên: không phụ thuộc cache của lần
+        # gọi trước. Trên runner Windows, dùng lại app cũ và patch sau cho kết
+        # quả "ok" (cache/thời điểm) nên test này từng fail chỉ ở CI Windows.
+        down = create_app(
+            {**config, "DATA_DIR": Path(self.temp.name) / "health-db-down"},
+            allowed_networks=["192.168.10.0/24", "127.0.0.1/32"],
+            tftp_host="127.0.0.1",
+            tftp_port=port,
+        )
+        store = down.extensions["web_store"]
         with patch.object(store, "ping", side_effect=sqlite3.OperationalError("db down")):
-            response = client.get("/healthz")
+            response = down.test_client().get("/healthz")
         self.assertEqual(response.status_code, 503, response.json)
         self.assertEqual(response.json["checks"]["database"], "error")
 

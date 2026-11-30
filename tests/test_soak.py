@@ -391,22 +391,23 @@ class TestPacketLoss(unittest.TestCase):
             try:
                 target = str(Path(out) / "lossy.bin")
                 # Client nói chuyện với PROXY, không nói trực tiếp với server.
-                # Proxy bỏ gói ngẫu nhiên nên một lượt có thể trượt dù code
-                # đúng; thử lại một lần với client mới thay vì coi may mắn của
-                # một chuỗi seed là kết quả kiểm thử.
-                last_error: Exception | None = None
-                for _ in range(2):
-                    client = TftpClient(
-                        "127.0.0.1", proxy.port, timeout=0.5, retries=60, logger=QUIET
-                    )
-                    try:
+                client = TftpClient(
+                    "127.0.0.1", proxy.port, timeout=0.5, retries=60, logger=QUIET
+                )
+                try:
+                    client.download("lossy.bin", target)
+                except tftp_errors.TftpTimeout:
+                    # Có thể client hết giờ chờ ACK cuối trong khi dữ liệu đã
+                    # nhận đủ. Chỉ thử lại (với client mới, sau khi xoá file
+                    # dở) khi nội dung thật sự chưa khớp; không thử lại mù vì
+                    # download mặc định không ghi đè file đã có.
+                    stored = Path(target).read_bytes() if Path(target).exists() else None
+                    if stored != payload:
+                        Path(target).unlink(missing_ok=True)
+                        client = TftpClient(
+                            "127.0.0.1", proxy.port, timeout=0.5, retries=60, logger=QUIET
+                        )
                         client.download("lossy.bin", target)
-                        last_error = None
-                        break
-                    except tftp_errors.TftpTimeout as exc:
-                        last_error = exc
-                if last_error is not None:
-                    raise last_error
                 self.assertEqual(Path(target).read_bytes(), payload)
                 self.assertGreater(proxy.dropped, 0, "proxy phải thực sự bỏ gói")
                 self.assertGreater(client.metrics.counter("packets.retransmitted"), 0)

@@ -1,4 +1,4 @@
-﻿"""Chạy GUI và web gateway như một khối, để tắt là nhả hết cổng.
+"""Chạy GUI và web gateway như một khối, để tắt là nhả hết cổng.
 
 Cách cũ trong ``tftp.bat`` mở hai cửa sổ ``start`` riêng. Đóng cửa sổ GUI thì
 TIFF server dừng nhưng web gateway vẫn chạy và giữ cổng 8080, nên lần mở sau
@@ -12,7 +12,7 @@ Module này gom về một console duy nhất:
   cổng TCP 8080 + UDP 6969.
 * ``--stop`` dừng mọi bản đang chạy (kể cả tiến trình mồ côi) và chờ cổng trống.
 
-    python -m tftp.tftp_run --host 192.168.1.10 --allowed-network 192.168.1.0/24
+    python -m tftp.tftp_run --host 192.168.10.10 --allowed-network 192.168.10.0/24
     python -m tftp.tftp_run --stop
 """
 
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import json
 import os
 import shutil
 import socket
@@ -28,6 +29,8 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+
+from . import enable_utf8_console
 
 WEB_PORT = 8080
 TFTP_PORT = 6969
@@ -200,10 +203,14 @@ def serve(args: argparse.Namespace) -> int:
         ]
         for network in args.allowed_network:
             command += ["--allowed-network", network]
+        for host_name in args.trusted_host:
+            command += ["--trusted-host", host_name]
         web = subprocess.Popen(command, env=env)
 
         print()
         print(f"  Web portal   : http://{args.host}:{args.port}")
+        for host_name in args.trusted_host:
+            print(f"  (tên máy)    : http://{host_name}:{args.port}")
         print(f"  TFTP server  : udp://127.0.0.1:{args.tftp_port}  (root: {args.root})")
         print("  Tắt app      : đóng cửa sổ GUI, hoặc Ctrl+C tại cửa sổ này.")
         print("                 Cả hai cổng 8080 và 6969 sẽ được nhả.")
@@ -232,7 +239,24 @@ def serve(args: argparse.Namespace) -> int:
 
 
 def tailscale_ip() -> str | None:
-    """IPv4 của máy trong tailnet, hoặc None nếu chưa cài/đăng nhập Tailscale."""
+    """IPv4 của máy trong tailnet, hoặc None nếu chưa cài/đăng nhập Tailscale.
+
+    Ưu tiên dò qua bảng định tuyến của Windows (không cần quyền admin): UDP ``connect``
+    chỉ chọn đường đi chứ không gửi gói nào, nên ``getsockname()`` trả đúng IP
+    của card Tailscale khi tailnet đang bật. CLI ``tailscale`` chỉ dùng làm
+    phương án dự phòng — trên Windows nó cần quyền admin mới đọc được
+    ``tailscaled``, nên nhiều máy sẽ báo "Access is denied".
+    """
+    network = ipaddress.ip_network(TAILSCALE_NETWORK)
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("100.100.100.100", 9))
+            candidate = probe.getsockname()[0]
+        if ipaddress.IPv4Address(candidate) in network:
+            return candidate
+    except (OSError, ValueError):
+        pass
+
     executable = shutil.which("tailscale")
     if executable is None:
         executable = next((path for path in TAILSCALE_CANDIDATES if Path(path).exists()), None)
@@ -243,20 +267,47 @@ def tailscale_ip() -> str | None:
         if not candidate:
             continue
         try:
-            ipaddress.IPv4Address(candidate)
+            address = ipaddress.IPv4Address(candidate)
         except ValueError:
             continue
-        return candidate
+        if address in network:
+            return str(address)
     return None
+
+
+def tailscale_names() -> list[str]:
+    """Tên MagicDNS của máy để cho phép Host header (``desktop-....ts.net``).
+
+    Trả cả tên đầy đủ và nhãn đầu; rỗng nếu không đọc được ``tailscale status``.
+    """
+    executable = shutil.which("tailscale")
+    if executable is None:
+        executable = next((path for path in TAILSCALE_CANDIDATES if Path(path).exists()), None)
+    if executable is None:
+        return []
+    try:
+        status = json.loads(_run_quiet([executable, "status", "--json"]) or "{}")
+    except ValueError:
+        return []
+    dns_name = str(((status.get("Self") or {}).get("DNSName")) or "").rstrip(".")
+    if not dns_name:
+        return []
+    names = [dns_name]
+    short = dns_name.split(".")[0]
+    if short and short != dns_name:
+        names.append(short)
+    return names
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tftp-run", description="Chạy GUI + web gateway và dọn cổng khi tắt."
     )
-    parser.add_argument("--host", help="IP LAN của máy chủ (ví dụ 192.168.1.10)")
+    parser.add_argument("--host", help="IP LAN của máy chủ (ví dụ 192.168.10.10)")
     parser.add_argument("--tailscale", action="store_true",
                         help="bind vào IP Tailscale (100.x) và chỉ cho dải 100.64.0.0/10")
+    parser.add_argument("--trusted-host", action="append", default=[], metavar="HOST",
+                        help="Host header được phép thêm (tên MagicDNS); lặp lại được")
     parser.add_argument("--port", type=int, default=WEB_PORT, help="cổng web (mặc định 8080)")
     parser.add_argument("--tftp-port", type=int, default=TFTP_PORT,
                         help="cổng UDP của TFTP server (mặc định 6969)")
@@ -270,6 +321,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Console Windows mặc định cp1252; không đổi sang UTF-8 trước khi in thì
+    # mọi dòng tiếng Việt ("Tắt app", "dải cho phép"…) ném UnicodeEncodeError
+    # và tiến trình thoát ngay sau khi vừa spawn GUI/web.
+    enable_utf8_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.stop:
@@ -282,7 +337,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.host = address
         if TAILSCALE_NETWORK not in args.allowed_network:
             args.allowed_network.append(TAILSCALE_NETWORK)
+        # Cho phép truy cập bằng tên MagicDNS (desktop-xxx.ts.net) chứ không chỉ
+        # bằng IP; gateway chặn Host lạ để chống DNS rebinding.
+        for name in tailscale_names():
+            if name not in args.trusted_host:
+                args.trusted_host.append(name)
         print(f"[run] Tailscale: {args.host} (dải cho phép {TAILSCALE_NETWORK})")
+        if args.trusted_host:
+            print("[run] Host được phép: " + ", ".join(args.trusted_host))
     if not args.host:
         parser.error("cần --host hoặc --tailscale (hoặc dùng --stop)")
     if not args.allowed_network:

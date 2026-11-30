@@ -36,13 +36,13 @@ Mở `http://127.0.0.1:8080`. Có thể dùng entry point `tftp-web-upload` thay
 ## Cho thiết bị cùng LAN truy cập
 
 Chạy `ipconfig`, lấy IPv4 và subnet của card Wi-Fi/Ethernet đang dùng. Ví dụ
-máy chủ có IP `192.168.1.10`, subnet mask `255.255.255.0`:
+máy chủ có IP `192.168.10.10`, subnet mask `255.255.255.0`:
 
 ```powershell
-python -m tftp.web_upload --host 192.168.1.10 --port 8080 --allowed-network 192.168.1.0/24 --tftp-server 127.0.0.1:6969 --root files
+python -m tftp.web_upload --host 192.168.10.10 --port 8080 --allowed-network 192.168.10.0/24 --tftp-server 127.0.0.1:6969 --root files
 ```
 
-Thiết bị cùng LAN mở `http://192.168.1.10:8080`. Cho phép TCP 8080 trong Windows
+Thiết bị cùng LAN mở `http://192.168.10.10:8080`. Cho phép TCP 8080 trong Windows
 Defender Firewall cho subnet LAN đã chọn, không tự mở firewall cho mọi mạng.
 Thiết bị không cần cài TFTP client. Khi gateway và TFTP dùng loopback, không cần
 mở UDP ra LAN. Guest Wi-Fi/client isolation có thể ngăn thiết bị kết nối nhau.

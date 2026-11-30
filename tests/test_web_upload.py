@@ -427,7 +427,7 @@ class TestWebUpload(unittest.TestCase):
         semaphore.release()
 
     def test_private_bind_validation(self):
-        self.assertEqual(validate_bind_host("192.168.1.10"), "192.168.1.10")
+        self.assertEqual(validate_bind_host("192.168.10.10"), "192.168.10.10")
         self.assertEqual(validate_bind_host("127.0.0.1"), "127.0.0.1")
         for address in ("0.0.0.0", "8.8.8.8", "::"):
             with self.subTest(address=address), self.assertRaises(UploadConfigError):

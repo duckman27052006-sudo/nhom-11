@@ -57,7 +57,7 @@ class TestRulesDetectProblems(unittest.TestCase):
                 self.assertTrue(any(pattern.search(sample) for pattern in guard.SECRET_PATTERNS))
 
     def test_local_windows_path_is_detected(self):
-        self.assertTrue(guard.LOCAL_PATH.search(r"C:\Users\duckm\project\file.py"))
+        self.assertTrue(guard.LOCAL_PATH.search(r"C:\Users\svc-tftp\project\file.py"))
         self.assertIsNone(guard.LOCAL_PATH.search("C:\\Program Files\\app"))
 
     def test_scan_is_empty_when_git_is_unavailable(self):

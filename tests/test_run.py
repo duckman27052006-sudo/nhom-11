@@ -49,23 +49,23 @@ class TestPortChecks(unittest.TestCase):
 
 class TestParser(unittest.TestCase):
     def test_defaults(self):
-        args = tftp_run.build_parser().parse_args(["--host", "192.168.1.10",
-                                                   "--allowed-network", "192.168.1.0/24"])
+        args = tftp_run.build_parser().parse_args(["--host", "192.168.10.10",
+                                                   "--allowed-network", "192.168.10.0/24"])
         self.assertEqual(args.port, tftp_run.WEB_PORT)
         self.assertEqual(args.tftp_port, tftp_run.TFTP_PORT)
         self.assertEqual(args.root, "files")
         self.assertEqual(args.data_dir, "web-data")
-        self.assertEqual(args.allowed_network, ["192.168.1.0/24"])
+        self.assertEqual(args.allowed_network, ["192.168.10.0/24"])
         self.assertFalse(args.stop)
         self.assertFalse(args.no_gui)
 
     def test_allowed_network_repeats(self):
         args = tftp_run.build_parser().parse_args([
-            "--host", "192.168.1.10",
-            "--allowed-network", "192.168.1.0/24",
-            "--allowed-network", "192.168.2.0/24",
+            "--host", "192.168.10.10",
+            "--allowed-network", "192.168.10.0/24",
+            "--allowed-network", "192.168.20.0/24",
         ])
-        self.assertEqual(args.allowed_network, ["192.168.1.0/24", "192.168.2.0/24"])
+        self.assertEqual(args.allowed_network, ["192.168.10.0/24", "192.168.20.0/24"])
 
     def test_stop_needs_no_host(self):
         args = tftp_run.build_parser().parse_args(["--stop"])
@@ -84,11 +84,11 @@ class TestParser(unittest.TestCase):
 
     def test_main_rejects_missing_host(self):
         with self.assertRaises(SystemExit):
-            tftp_run.main(["--allowed-network", "192.168.1.0/24"])
+            tftp_run.main(["--allowed-network", "192.168.10.0/24"])
 
     def test_main_rejects_missing_network(self):
         with self.assertRaises(SystemExit):
-            tftp_run.main(["--host", "192.168.1.10"])
+            tftp_run.main(["--host", "192.168.10.10"])
 
 
 if __name__ == "__main__":

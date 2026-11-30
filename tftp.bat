@@ -24,30 +24,35 @@ if errorlevel 1 (
   )
 )
 
-rem --- Che do Tailscale: bind vao IP 100.x thay vi IP LAN ---
+rem --- Che do Tailscale: GUI tu bind web vao IP 100.x ---
 rem Dung: tftp.bat tailscale
-rem Dien thoai/laptop khac trong tailnet mo http://IP-Tailscale:8080
 if /i "%~1"=="tailscale" (
   echo.
-  echo  Che do Tailscale: bind vao IP 100.x, chi cho phep dai 100.64.0.0/10.
-  echo  Mo tren thiet bi trong tailnet: http://IP-Tailscale:8080
+  echo  Che do Tailscale: web gateway bind vao IP 100.x, chi cho phep 100.64.0.0/10.
+  echo  Dia chi mo tren thiet bi nam trong app: trang May chu - Cong web.
   echo.
-  "%PY%" -m tftp.tftp_run --tailscale --root files --data-dir web-data
-  if errorlevel 2 goto launch_error
+  "%PY%" -m tftp.tftp_gui --start-server --web tailscale
   exit /b 0
 )
 
-rem --- Tim IPv4 va subnet cua card mang co default route ---
+rem --- Tim IPv4 va subnet cua card mang co default gateway ---
+rem Khong dung "Get-NetRoute | Select -First 1": khi nhieu card cung metric
+rem (Wi-Fi + Ethernet, hoac card ao VMware) no co the chon card khong co IPv4
+rem that, khien script bao "khong tim thay IPv4 LAN" du mang van binh thuong.
+rem Cach duoi liet ke moi card co gateway roi lay dia chi hop le dau tien,
+rem bo qua APIPA 169.254.x, loopback va dai Tailscale 100.x.
 set "LAN_HOST="
 set "LAN_CIDR="
-for /f "usebackq tokens=1,2 delims=/" %%A in (`powershell -NoProfile -Command "$r=Get-NetRoute -DestinationPrefix 0.0.0.0/0 -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1; if ($r) { $a=Get-NetIPAddress -InterfaceIndex $r.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '127.*' } | Select-Object -First 1; if ($a) { Write-Output ($a.IPAddress + '/' + $a.PrefixLength) } }"`) do (
+for /f "usebackq tokens=1,2 delims=/" %%A in (`powershell -NoProfile -Command "$c = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4DefaultGateway -ne $null } | Sort-Object InterfaceMetric; $a = $c | ForEach-Object { @($_.IPv4Address) } | Where-Object { $_ -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '100.*' } | Select-Object -First 1; if ($a) { Write-Output ($a.IPAddress + '/' + $a.PrefixLength) }"`) do (
   set "LAN_HOST=%%A"
   set "LAN_CIDR=%%A/%%B"
 )
 
 if not defined LAN_HOST (
   echo.
-  echo  [LOI] Khong tim thay IPv4 LAN. Hay ket noi Wi-Fi/Ethernet roi thu lai.
+  echo  [LOI] Khong tim thay IPv4 LAN.
+  echo        - Kiem tra Wi-Fi/Ethernet da ket noi chua.
+  echo        - Neu muon dung qua Tailscale, chay: tftp.bat tailscale
   echo.
   pause
   exit /b 1
@@ -55,7 +60,7 @@ if not defined LAN_HOST (
 
 echo.
 echo  IP LAN:       %LAN_HOST%
-echo  Web upload:   http://%LAN_HOST%:8080
+echo  Cong web:     chon LAN / Tailscale trong app (trang May chu)
 echo  Trang GitHub: https://duckman27052006-sudo.github.io/nhom-11/
 echo.
 echo  TFTP server se tu khoi dong tai 127.0.0.1:6969 trong GUI.
@@ -65,16 +70,9 @@ echo  Tat app: dong cua so GUI, hoac Ctrl+C tai cua so nay.
 echo  Ca hai cong 8080 va 6969 se duoc nha.
 echo.
 
-rem --- Chay GUI + web gateway nhu mot khoi (xem tftp/tftp_run.py) ---
-rem Mot console duy nhat: dong console / Ctrl+C / dong GUI deu dung ca hai
-rem va nha ca cong 8080 lan 6969.
-"%PY%" -m tftp.tftp_run --host "%LAN_HOST%" --allowed-network "%LAN_CIDR%" --root files --data-dir web-data
-if errorlevel 2 goto launch_error
+rem --- GUI tu quan ly web gateway (LAN/Tailscale), xem tftp/gui/web_gateway.py ---
+rem "auto" = dung che do da chon lan truoc trong app, mac dinh LAN.
+rem Khong kiem tra errorlevel: nguoi dung tat app bang stop.bat/cua so GUI thi
+rem tien trinh tra ma khac 0, khong phai loi khoi dong.
+"%PY%" -m tftp.tftp_gui --start-server --web auto
 exit /b 0
-
-:launch_error
-echo.
-echo  [LOI] Khong the khoi dong dich vu. Hay kiem tra dependency va thong bao loi.
-echo.
-pause
-exit /b 1

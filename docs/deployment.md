@@ -141,7 +141,7 @@ Dùng NSSM hoặc công cụ tương đương, vì repo không phụ thuộc `py
 
 ```powershell
 nssm install TftpServer "C:\Python311\python.exe" "-m tftp.tftp_server --config C:\ProgramData\TftpServer\server.json"
-nssm set TftpServer AppDirectory "C:\baitap\Trivial File Transfer Protocol"
+nssm set TftpServer AppDirectory "C:\TftpServer"
 nssm set TftpServer ObjectName ".\svc-tftp" "<mật-khẩu>"
 nssm set TftpServer Start SERVICE_AUTO_START
 nssm start TftpServer

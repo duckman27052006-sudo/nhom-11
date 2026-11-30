@@ -70,7 +70,7 @@ form.addEventListener("submit", (event) => {
   const destination = input.value.trim();
 
   if (!destination || !isLanAddress(destination)) {
-    setError("Nhập URL HTTP(S) của máy chủ trong LAN, ví dụ http://192.168.1.10:8080.");
+    setError("Nhập URL HTTP(S) của máy chủ trong LAN, ví dụ http://192.168.10.10:8080.");
     return;
   }
 

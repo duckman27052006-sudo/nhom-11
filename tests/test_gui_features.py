@@ -300,7 +300,80 @@ class GuiFeaturesTest(unittest.TestCase):
         self.assertIsNone(self.window.transfer_thread)
         self.assertFalse(self.window.isVisible())
 
+    # --------------------------------------------------------------- nhật ký ---
+    def test_packet_rows_are_batched_and_capped(self) -> None:
+        """Gói TFTP phải được gom lô rồi mới chèn bảng.
+
+        Một transfer TFTP (nhất là upload từ web) sinh hàng nghìn gói; chèn +
+        scroll từng gói làm event loop treo hàng chục giây và kéo chậm luôn
+        phiên TFTP. Test khoá lại: chưa tới nhịp flush thì bảng còn trống, sau
+        flush chỉ giữ ``MAX_LOG_LINES`` hàng **mới nhất**.
+        """
+        from tftp.gui.main_window import MAX_LOG_LINES
+
+        table = self.window.packet_table
+        total = MAX_LOG_LINES + 120
+        for index in range(total):
+            self.window._on_packet(
+                1_700_000_000 + index, "Server → Client", f"DATA {index}"
+            )
+        self.assertEqual(table.rowCount(), 0)
+        pump(self.app, 0.35)
+        self.assertEqual(table.rowCount(), MAX_LOG_LINES)
+        oldest_kept = total - MAX_LOG_LINES
+        self.assertEqual(table.item(0, 3).text(), str(oldest_kept))
+        self.assertEqual(table.item(MAX_LOG_LINES - 1, 3).text(), str(total - 1))
+
+        self.window._clear_log()
+        pump(self.app, 0.05)
+        self.assertEqual(table.rowCount(), 0)
+        self.assertFalse(self.window._pending_packets)
+
     # -------------------------------------------------------- accessibility ---
+    def test_checkbox_label_click_toggles_state(self) -> None:
+        """AeroCheckBox tự vẽ + ẩn indicator nên ``QCheckBox::hitButton`` của Qt
+        trả về vùng rỗng: bấm vào ô/nhãn không đổi trạng thái. Test khoá lại hành
+        vi "cả nhãn là vùng bấm" để lỗi không tái phát."""
+        from PySide6.QtTest import QTest
+
+        from tftp.gui.widgets import AeroCheckBox
+
+        boxes = self.window.findChildren(AeroCheckBox)
+        self.assertTrue(boxes)
+        for box in boxes:
+            before = box.isChecked()
+            self.assertTrue(box.hitButton(box.rect().center()), box.text())
+            QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=box.rect().center())
+            pump(self.app, 0.02)
+            self.assertNotEqual(box.isChecked(), before, box.text())
+            box.setChecked(before)
+
+    def test_window_controls_emit_window_actions(self) -> None:
+        """Nút thu nhỏ/phóng to/đóng phải phát đúng hành động khi bấm.
+
+        Ngắt slot thật trong lúc test để không đóng/minimize cửa sổ; chỉ kiểm
+        tra tín hiệu ``window_action`` phát ra từng chuỗi ``min``/``max``/``close``.
+        """
+        from PySide6.QtTest import QTest
+
+        from tftp.gui.widgets import AeroWindowButton
+
+        bar = self.window.top_bar
+        actions: list[str] = []
+        bar.window_action.connect(actions.append)
+        bar.window_action.disconnect(self.window._on_window_action)
+        try:
+            buttons = sorted(bar.findChildren(AeroWindowButton), key=lambda b: b.x())
+            for button in buttons:
+                QTest.mouseClick(
+                    button, Qt.MouseButton.LeftButton, pos=button.rect().center()
+                )
+                pump(self.app, 0.02)
+        finally:
+            bar.window_action.connect(self.window._on_window_action)
+            bar.window_action.disconnect(actions.append)
+        self.assertEqual(actions, ["min", "max", "close"])
+
     def test_keyboard_activation_and_accessible_names(self) -> None:
         self.assertEqual(QCoreApplication.organizationName(), "Nhom11")
         self.assertEqual(QCoreApplication.applicationName(), "TFTP Console")

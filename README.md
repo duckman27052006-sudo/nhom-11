@@ -9,7 +9,7 @@ viện chuẩn; GUI và web upload là các phần tùy chọn cần cài depend
 | Server | `tftp/tftp_server.py` | Đa luồng, mỗi phiên một TID riêng, hỗ trợ đọc/ghi |
 | Client | `tftp/tftp_client.py` | Tải về (RRQ) và gửi lên (WRQ), có CLI |
 | Web LAN | `tftp/web_upload/`, `tftp/web_store.py` | Tài khoản, vai trò quản trị, kiểm duyệt chat, tải/gửi file và phòng chat chung (extras `[web]`) |
-| GUI | `tftp/tftp_gui.py`, `tftp/gui/` | Giao diện PySide6: `theme` (màu), `components` (vẽ bề mặt), `motion` (hiệu ứng), `main_window` (4 trang) |
+| GUI | `tftp/tftp_gui.py`, `tftp/gui/` | Giao diện PySide6 phong cách Frutiger Aero: `theme` (token + bộ vẽ kính/gel), `scene` (phông nền trời/đồi cỏ, hậu kỳ Pillow), `widgets` (control tự vẽ), `components` (mảnh ghép app), `window_frame` (cửa sổ không viền + blur DWM), `web_gateway` (cổng web LAN/Tailscale trong app), `motion` (hiệu ứng), `main_window` (4 trang), `gallery` (phòng trưng bày widget) |
 | Gói tin | `tftp/tftp_packet.py` | Đóng gói / giải mã RRQ, WRQ, DATA, ACK, ERROR, OACK |
 | Mã lỗi | `tftp/tftp_errors.py` | Bảng mã lỗi RFC 1350 + ngoại lệ |
 | Địa chỉ | `tftp/tftp_net.py` | Phân giải/chuẩn hóa IPv4, IPv6, zone ID, sockaddr |
@@ -52,12 +52,29 @@ Bố cục chia **4 trang** để không dồn hết chức năng vào một mà
 
 | Trang | Nội dung |
 |---|---|
-| **Tổng quan** | Hero đổi theo trạng thái server, lưới số liệu 2×2 cạnh hoạt động gần đây, 2 lối tắt nhanh + liên kết phụ |
-| **Truyền file** | Một hàng **"Đích đến"** dùng chung cho cả hai chiều · Tải về \| Gửi lên · bảng File trên server (bấm hàng để điền ô tải về), banner lỗi + toast |
-| **Máy chủ** | Cấu hình theo khối dọc (lắng nghe, thư mục, 3 giới hạn đều nhau, tùy chọn 2×2) + bảng file (trạng thái trống có nút hành động), bấm đúp để điền vào ô tải về |
-| **Nhật ký** | Luồng gói client trực tiếp (RRQ/WRQ/OACK/DATA/ACK/ERROR), log thời gian thực, lọc mức, lưu log và nút mở Wireshark |
+| **Tổng quan** | Hero đổi theo trạng thái server (uptime, endpoint), hàng 4 ô số liệu, hoạt động gần đây cạnh lối tắt nhanh |
+| **Truyền file** | Card **"Phiên truyền"** với một đích đến dùng chung + hàng đợi · Tải về \| Gửi lên · bảng File trên server (bấm hàng để điền ô tải về), banner lỗi + toast |
+| **Máy chủ** | Card **Cổng web** (Tắt / LAN / Tailscale) · cấu hình lắng nghe, thư mục gốc, 4 giới hạn, tùy chọn · bảng file (trạng thái trống có nút hành động), bấm đúp để điền vào ô tải về |
+| **Nhật ký** | Luồng gói client trực tiếp (RRQ/WRQ/OACK/DATA/ACK/ERROR) với trạng thái trống, log thời gian thực, lọc mức, lưu log và nút mở Wireshark |
 
-Chi tiết ngôn ngữ thiết kế xem `GUI_REDESIGN.md`.
+Cửa sổ **không viền**: thanh tiêu đề tự vẽ (brand orb, nav pill, pill trạng thái,
+nút thu nhỏ/phóng to/đóng phát sáng) và nền kính mờ do DWM làm blur
+(`tftp/gui/window_frame.py`). Toàn bộ control tự vẽ bằng `QPainter`
+(`tftp/gui/widgets.py`) theo phong cách **Frutiger Aero**: bầu trời chuyển sắc có
+nắng loé, aurora, bong bóng và đồi cỏ ở đáy (`tftp/gui/scene.py`, hậu kỳ
+Gaussian blur bằng Pillow nếu có), panel kính viền trắng, nút gel bóng, thanh
+tiến trình xanh lá có dải sáng chạy, chữ mực xanh đậm.
+
+Xem toàn bộ control (nút, ô nhập, combo, số, checkbox, slider, tiến trình, pill,
+icon, bảng) trong phòng trưng bày:
+
+```bash
+python -m tftp.gui.gallery
+```
+
+Chi tiết ngôn ngữ thiết kế, token và ràng buộc hiệu năng xem `GUI_REDESIGN.md`.
+
+![Tổng quan, theme sáng](docs/gui-overview-light.png)
 
 Phím tắt: `Ctrl+L` xóa nhật ký · `Ctrl+K` dừng server.
 
@@ -111,10 +128,10 @@ Cho điện thoại/máy khác cùng LAN truy cập: thay lệnh terminal 2 bằ
 (đổi IP/subnet mẫu thành mạng thực tế, xem `ipconfig`):
 
 ```powershell
-python -m tftp.web_upload --host 192.168.1.10 --port 8080 --allowed-network 192.168.1.0/24 --root files
+python -m tftp.web_upload --host 192.168.10.10 --port 8080 --allowed-network 192.168.10.0/24 --root files
 ```
 
-Thiết bị cùng mạng mở `http://192.168.1.10:8080`. Cho phép TCP 8080 trong firewall
+Thiết bị cùng mạng mở `http://192.168.10.10:8080`. Cho phép TCP 8080 trong firewall
 chỉ cho subnet LAN cần dùng. TFTP qua loopback nên không cần mở UDP cho thiết bị web.
 HTTP LAN không mã hóa; chỉ dùng trong mạng tin cậy. Hướng dẫn đầy đủ:
 [Cổng web LAN](docs/web-upload.md). Công ty có nhiều trụ sở: xem bộ triển khai
@@ -307,13 +324,13 @@ các giới hạn và chính sách ghi đè của server vẫn được áp dụ
 ```powershell
 python -m pip install -e ".[web]"
 python -m tftp.web_upload `
-  --host 192.168.1.10 `
+  --host 192.168.10.10 `
   --port 8080 `
-  --allowed-network 192.168.1.0/24 `
+  --allowed-network 192.168.10.0/24 `
   --tftp-server 127.0.0.1:6969
 ```
 
-Người dùng trong subnet được phép mở `http://192.168.1.10:8080`, đăng ký hoặc đăng
+Người dùng trong subnet được phép mở `http://192.168.10.10:8080`, đăng ký hoặc đăng
 nhập để gửi/tải file và vào phòng chat chung. TFTP server phải đang chạy; nếu chạy trên
 cùng máy, địa chỉ mặc định `127.0.0.1:6969` là phù hợp. Mỗi file web mặc định
 tối đa 100 MiB; file trùng tên được TFTP server xử lý theo cấu hình

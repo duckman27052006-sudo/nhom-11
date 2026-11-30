@@ -64,8 +64,8 @@ Gateway web xuất Prometheus text format tại `/metrics`:
 
 ```bash
 # Chỉ admin đã đăng nhập, hoặc dùng bearer token (khuyến nghị cho scraper):
-python -m tftp.web_upload --host 192.168.1.10 --metrics-token "$METRICS_TOKEN"
-curl -H "Authorization: Bearer $METRICS_TOKEN" http://192.168.1.10:8080/metrics
+python -m tftp.web_upload --host 192.168.10.10 --metrics-token "$METRICS_TOKEN"
+curl -H "Authorization: Bearer $METRICS_TOKEN" http://192.168.10.10:8080/metrics
 ```
 
 Ví dụ `prometheus.yml`:
@@ -77,7 +77,7 @@ scrape_configs:
     authorization:
       credentials: "<metrics-token>"
     static_configs:
-      - targets: ["192.168.1.10:8080"]
+      - targets: ["192.168.10.10:8080"]
 ```
 
 `Metrics.render_prometheus()` cũng dùng trực tiếp được cho server/client nếu bạn

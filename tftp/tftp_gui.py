@@ -26,7 +26,8 @@ def _configure_application_identity() -> None:
 
 
 def build_application(argv: list[str] | None = None, *,
-                      start_server: bool = False) -> tuple[QApplication, MainWindow]:
+                      start_server: bool = False, web_mode: str = "off",
+                      ) -> tuple[QApplication, MainWindow]:
     """Tạo QApplication + cửa sổ chính (tách riêng để test được).
 
     Thứ tự: dựng widget trước, đổi theme sau — để mọi widget nhận palette
@@ -42,7 +43,7 @@ def build_application(argv: list[str] | None = None, *,
     app.setStyle("Fusion")
     theme.apply_fonts(app)
     theme.apply_theme(app, "light")
-    window = MainWindow()
+    window = MainWindow(web_mode=web_mode)
     if start_server:
         # The web gateway connects through loopback. Keep raw unauthenticated
         # TFTP off the LAN when the launcher starts it for browser users.
@@ -56,8 +57,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Giao diện TFTP Console")
     parser.add_argument("--start-server", action="store_true",
                         help="Tự khởi động TFTP qua loopback để phục vụ web LAN")
+    parser.add_argument(
+        "--web",
+        choices=("off", "lan", "tailscale", "auto"),
+        default="off",
+        help="Tự mở cổng web trong app: lan, tailscale, auto (nhớ lựa chọn trước)",
+    )
     args, qt_args = parser.parse_known_args(argv if argv is not None else sys.argv[1:])
-    app, window = build_application([sys.argv[0], *qt_args], start_server=args.start_server)
+    app, window = build_application(
+        [sys.argv[0], *qt_args],
+        start_server=args.start_server,
+        web_mode=args.web,
+    )
     window.show()
     window.play_intro()
     return app.exec()

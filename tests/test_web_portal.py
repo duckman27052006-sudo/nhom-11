@@ -132,7 +132,7 @@ class WebTest(unittest.TestCase):
         for network in ["0.0.0.0/0", "8.8.8.0/24", "::/0"]:
             with self.subTest(network=network), self.assertRaises(ValueError):
                 private_network(network)
-        for network in ["192.168.1.0/24", "10.0.0.0/8", "127.0.0.0/8", "fd12::/64"]:
+        for network in ["192.168.10.0/24", "10.0.0.0/8", "127.0.0.0/8", "fd12::/64"]:
             private_network(network)
 
     def test_unsafe_data_directory(self):
@@ -525,7 +525,7 @@ class WebTest(unittest.TestCase):
 
     def test_cli_rejects_public_wildcard_and_missing_allowlist(self):
         for args in [["--host", "0.0.0.0"], ["--host", "8.8.8.8"],
-                     ["--host", "192.168.1.10"], ["--max-file-size", "0"],
+                     ["--host", "192.168.10.10"], ["--max-file-size", "0"],
                      ["--tftp-server", "[::1]:70000"],
                      ["--trusted-proxy", "0.0.0.0/0"]]:
             with self.subTest(args=args), patch("sys.stderr", new=io.StringIO()):

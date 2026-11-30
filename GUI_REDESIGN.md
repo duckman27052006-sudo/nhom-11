@@ -1,267 +1,206 @@
-# GUI Redesign — TFTP Console (PySide6)
+# GUI Redesign — TFTP Console (Frutiger Aero)
 
-> Tài liệu đặc tả làm lại giao diện. **Chỉ đổi lớp trình bày** (`tftp/gui/`,
-> `tftp/tftp_gui.py`); logic TFTP (`tftp_client/server/packet/errors`), worker,
-> thread, signal/slot giữ nguyên API. Không thêm dependency mới.
+> Đặc tả lớp trình bày của GUI desktop. **Chỉ đổi `tftp/gui/` + ảnh trong `docs/`**;
+> logic TFTP (`tftp_client/server/packet/errors`), worker/thread, signal/slot,
+> `web_gateway` và giao diện web giữ nguyên. Không thêm dependency bắt buộc:
+> `PySide6` là extras `[gui]` như cũ, `Pillow` chỉ dùng **nếu có** để hậu kỳ cảnh
+> nền (thiếu vẫn chạy).
 
-Cơ sở đánh giá: skill `redesign-existing-projects` (audit typography, màu,
-layout, trạng thái, component, icon), đã đối chiếu toàn bộ `tftp/gui/`
-(`theme.py`, `components.py`, `main_window.py` ~1.370 dòng, `motion.py`,
-`logging_bridge.py`, `tftp_gui.py`) + 2 ảnh chụp màn hình do người dùng cung cấp.
-
----
-
-## 1. Đánh giá hiện trạng (vì sao trông "sơ xài / AI")
-
-### 1.1. Dấu vân tay AI phổ biến có mặt trong app
-
-| # | Vấn đề (theo audit) | Biểu hiện trong code |
-|---|---|---|
-| 1 | Hàng 3–4 card bằng nhau | 4 `StatTile` dàn đều (`main_window.py:333`), 4 `ActionTile` dàn đều (`:344`) — đúng pattern "feature row AI" |
-| 2 | Card generic: border + shadow + nền trắng | Mọi khối đều là `Card`/`Surface` giống hệt nhau, radius 12, bóng vẽ tay (`components.py:117`) |
-| 3 | Pill badge + nút primary/ghost cặp đôi | `StatusPill`, badge `CardHeader`, cặp nút "Khởi động/Dừng" |
-| 4 | Màu accent tím bão hòa cao (`#9333EA`) trên nền xám lạnh | Đúng fingerprint "purple AI aesthetic"; xám `#F6F6F8` lạnh trong khi tím rực |
-| 5 | Chữ hoa toàn bộ cho subheader | `caps_font` + `"FILE TRONG ROOT"`, `"LỐI TẮT NHANH"`, `"ĐÃ TẮT"` |
-| 6 | Glyph emoji/ký tự thay icon | `"↓"`, `"↑"`, `"⚙"`, `"≡"`, `"›"` vẽ bằng text (`BrandMark`, `ActionTile`) — nét không đồng đều, ⚙/≡ là font hệ thống |
-| 7 | Shadow đen generic | `_paint_shadow` dùng đen `#0F172A` alpha thấp, không tint theo nền |
-| 8 | Thiếu empty/error/loading state có thiết kế | Trống → `QLabel` chữ xám ("Thư mục gốc đang trống…"); lỗi → text đỏ trong status; không có skeleton |
-| 9 | Copy khô, thụ động | "Chưa có phiên tải nào", "Sẵn sàng" — ổn nhưng vô hồn; hint lặp lại ("Dùng chung cho cả tải về và gửi lên") |
-
-### 1.2. Lỗi bố cục thật (không chỉ gu thẩm mỹ)
-
-- **Card "Cấu hình máy chủ" lệch cột** (ảnh người dùng gửi): `_build_server_card`
-  dùng 2 `QGridLayout` riêng — `line1` stretch `2:0:3`, `line2` không set stretch —
-  nên hàng 1 và hàng 2 không chung lưới dọc. `port_spin` cứng 120px trong khi
-  `max_clients_spin` nở tự do.
-- **SpinBox mũi tên ↑↓ cao 34px** thô, 4 spinbox mỗi cái một rộng.
-- **Trang Truyền file**: 2 card Tải/Gửi cạnh nhau nhưng nút, thanh progress, status
-  không thẳng baseline khi nội dung dài ngắn khác nhau.
-- **Không có max-width**: cửa sổ 1320px dàn full-bleed, card kéo giãn vô hạn.
-- **Mật độ chữ**: caption 8.5pt DemiBold + hint 8.5pt ở khắp nơi, nhiều dòng hint
-  lặp ý nhau gây nhiễu.
-
-### 1.3. Chuyển động
-
-- Bug thật: `PageStack.slide_to` kết thúc ở `QPoint(0, self.y())` — tọa độ của
-  stack trong cửa sổ (≈68px) chứ không phải `(0,0)` trong stack → trang nhảy dọc
-  cuối animation.
-- `entrance.play` chạy **đè lên** slide (card trượt trong khi trang đang trượt).
-- `Entrance.play` đo `widget.pos()` khi layout chưa ổn định → đích sai khi resize.
-
-### 1.4. Điểm đang tốt — giữ lại
-
-- Kiến trúc **QPainter + QPalette, không QSS** (`theme.py:6-15`): đúng quyết định
-  kỹ thuật cho Qt 6.12/Windows, redesign không được phá.
-- Token tập trung một dict, đổi theme một dòng (`apply_theme`).
-- `TransferWorker`/`ServerThread` chạy nền, GUI không treo.
-- Focus ring tự vẽ trên nút (`ThemedButton:621`), font mono cho số/log, riêng biệt
-  log `tftp.*` qua `LogBridge`.
-
----
-
-## 2. Định hướng thiết kế mới: "Network Ops Console"
-
-Thay vì dashboard tím generic, chuyển sang ngôn ngữ **bảng điều khiển vận hành
-mạng**: nền xám ấm, một accent duy nhất, số liệu tabular, đường phân tách thay vì
-bóng đổ, trạng thái máy (server on/off/transfer) là trung tâm thị giác.
-
-- **Một accent**: giữ họ tím để không xa lạ, nhưng hạ bão hòa
-  (`#7C3AED` → đề xuất `#6D28D9` light / `#8B5CF6` dark chỉ cho điểm nhấn nhỏ).
-  Mọi semantic (ok/warn/err) giữ nguyên nhưng chỉ xuất hiện ở chấm trạng thái,
-  badge, thanh progress — không tô nền card.
-- **Bề mặt phẳng, viền mảnh**: bỏ bóng đổ nhiều lớp; card = nền `surface` + viền
-  1px `border`; chỉ hero/status dùng nền tint nhẹ. Chiều sâu thể hiện bằng
-  **nhóm nền** (`surface_sunken` cho vùng log/feed) thay vì shadow.
-- **Xám ấm thống nhất**: `bg` light `#F5F4F2` (ấm) thay vì `#F6F6F8` (lạnh);
-  dark giữ `#0B0B0E` (đã tốt, chỉ chỉnh border ấm lên một chút).
-- **Chữ thường (sentence case)** cho toàn bộ tiêu đề/hint; bỏ caps lock trừ badge
-  trạng thái 2 từ ("ĐANG CHẠY").
-- **Icon vẽ tay bằng QPainter** (đường thẳng 1.6px, round cap — cùng ngôn ngữ với
-  mũi tên `ChevronComboBox` hiện có): thay toàn bộ `"↓↑⚙≡›"` bằng
-  `IconGlyph` vẽ vector (arrow-down/up, gear, log, chevron-right, refresh, folder,
-  file, x). Nét đồng nhất, không phụ thuộc font hệ thống.
-- **Số liệu tabular**: mọi con số (kích thước, cổng, blksize, clock) dùng font
-  mono; nhãn dùng sans.
-- **Terminal/log mỗi theme một bộ**: light nền trắng chữ tối, dark nền đen chữ
-  sáng (không để mảng đen lạc lõng giữa trang sáng).
-
----
-
-## 3. Design tokens v2 (sửa trong `theme.py`)
-
-```python
-# Phông chữ: giữ stack hiện tại (Inter → Segoe UI Variable → Segoe UI),
-# bổ sung weight Medium/SemiBold cho hierarchy mịn hơn.
-SANS = ["Inter", "Segoe UI Variable Text", "Segoe UI", ...]  # giữ nguyên
-MONO = ["JetBrains Mono", "Cascadia Mono", "Consolas", ...]  # giữ nguyên
-
-# Type scale (pt): 11 display / 10 title / 9 body / 8.5 field / 8 caption / 12 numeric
-# Weight: Normal 400 body · Medium 500 label phụ · DemiBold 600 tiêu đề · Bold 700 số lớn
-# Tracking: display -2%, caption +6% (bỏ caps +8% hiện tại)
-
-LIGHT = {
-    "bg": "#F5F4F2",            # ấm, thay #F6F6F8 lạnh
-    "surface": "#FFFFFF",
-    "surface_alt": "#FAF9F7",
-    "surface_sunken": "#ECEAE6", # vùng log/feed
-    "border": "#E5E2DC",
-    "border_strong": "#D6D1C8",
-    "text": "#1C1917",           # stone-900, ấm
-    "text_muted": "#57534E",
-    "text_subtle": "#76716C",     # đủ tương phản ~4.6:1 trên nền trắng
-    "primary": "#6D28D9",        # hạ bão hòa từ #9333EA
-    "primary_hover": "#5B21B6",
-    "primary_pressed": "#4C1D95",
-    "primary_soft": "#F1EAFE",
-    "primary_border": "#D9C8FA",
-    "on_primary": "#FFFFFF",
-    # success/warning/danger: giữ hue, chỉ dùng cho dot/badge/progress
-    "shadow": "#1C1917",         # shadow tint theo nền (bỏ #0F172A)
-    ...
-}
-# DARK: cấu trúc giống LIGHT; text_muted #B0B0B8, text_subtle #93939D
-# (xám cũ #78716C quá mờ trên nền đen); border ấm; primary #8B5CF6.
-```
-
-- Radius: card 12 → **10**, tile/input/nút **8**, pill/badge 999 (giữ), bảng/log **8**.
-- Spacing giữ thang 4/8/12/16/24/32; padding card `20/18/20/20` → **`20/20/20/24`**
-  (đáy nhỉnh hơn cho cân bằng quang học).
-- Nội dung dàn full chiều rộng trang (đã thử max-width 1160 căn giữa nhưng
-  phản hồi người dùng muốn dàn đều → bỏ).
-
----
-
-## 4. Hệ component v2 (sửa trong `components.py`)
-
-| Component | Thay đổi chính |
+| Theme sáng | Theme tối |
 |---|---|
-| `Surface` | Thêm `elevated: bool=False`; mặc định **không bóng** (chỉ viền). Bóng tint `shadow` token, 1 lớp duy nhất, chỉ dùng cho hero + toast. |
-| `Card` | Padding `20/20/20/24`, spacing 16 → **14**; bỏ hover-lift (card nội dung không phải nút — bỏ affordance giả). |
-| `CardHeader` | Title 11pt SemiBold sentence case; badge vuông radius 6 → **pill nhỏ**, chữ 8pt Medium. |
-| `SectionLabel` | Bỏ caps lock: 8.5pt Medium, `text_subtle`, sentence case ("Lối tắt nhanh"). |
-| `ThemedButton` | Giữ 4 variant; thêm `tertiary` (chữ tím, không viền) cho hành động phụ; nút primary cao 40, chữ 9.5 SemiBold; focus ring giữ. |
-| `IconGlyph` (mới) | QWidget vẽ vector 1 nét (down/up/gear/log/chevron/refresh/folder/file/dot/x), size 14–18, màu `current`. Thay mọi glyph text. |
-| `ActionTile` | Bỏ mũi tên `›` text → `IconGlyph(chevron)`; mark vuông radius 8 nền `primary_soft`, icon tím (thay ô tím đặc + chữ trắng — bớt "AI"). Hover chỉ đổi viền/nền nhẹ, không nâng bóng. |
-| `StatTile` | Nhãn sentence case 8pt Medium (bỏ caps); số 20pt Bold **mono**; thêm delta/hint dòng 2. Không equal-height ép buộc — cho `sizePolicy` tự nhiên. |
-| `Field` | Thêm `error: str` → viền input đỏ + chữ đỏ (thay `setProperty("state")` rời rạc của `FilePicker`). Caption + control + hint/error thẳng hàng. |
-| `NumberInput` (mới) | Bọc `QSpinBox`: **ẩn nút ↑↓** (`NoButtons`), chữ mono căn phải, hậu tố đơn vị ("byte", "/s"). Fix triệt để spinbox thô trong ảnh. |
-| `TextInput`/`Select` | (Tùy chọn) bọc QLineEdit/QComboBox để viền/focus đồng nhất qua `QPalette` + `ChevronComboBox` hiện có. |
-| `DataTable` (mới, bọc QTableWidget) | Header 8.5pt Medium `text_muted`, không in đậm; hàng cao 34; zebra nhẹ `surface_alt`; cột số căn phải mono; empty state vẽ sẵn (icon + 2 dòng chữ + nút hành động). |
-| `EmptyState` / `ErrorBanner` (mới) | Khung dashed `border_strong` + icon + tiêu đề + mô tả + nút chính. Dùng cho: root trống, list server rỗng, lỗi kết nối (thay QLabel xám). |
-| `StatusPill` | Giữ pulse; chữ 8.5 Medium; rộng co theo text (đã có `setMinimumWidth` động — giữ). |
-| `ShimmerProgressBar` | Cao 8; track `surface_sunken`; chỉ shimmer khi busy không xác định (khi đã có % thì vẽ đúng tiến trình). |
-| `DropZone` | Giữ dashed; thêm icon upload + chữ 2 dòng ("Kéo file vào đây" / "hoặc bấm để chọn") — bấm mở dialog (hiện tại chỉ kéo được). |
-| `Toast` (mới) | Hàng thông báo trượt từ dưới status bar cho thành công/thất bại (thay việc chỉ đổi text status dễ bỏ lỡ). |
+| ![Tổng quan, theme sáng](docs/gui-overview-light.png) | ![Tổng quan, theme tối](docs/gui-overview-dark.png) |
 
----
+## 1. Ngôn ngữ thị giác: Frutiger Aero
 
-## 5. Bố cục từng trang (sửa trong `main_window.py`)
+Kỷ nguyên Windows Vista/7 + iOS đời đầu: kính mờ trong suốt, gel bóng như giọt
+nước, ánh sáng tự nhiên (nắng loé, lens flare, bong bóng), đồi cỏ xanh, chữ mực
+xanh đậm có quầng sáng nhẹ.
 
-### 5.1. Khung chung
+**4 lớp chuẩn cho mọi bề mặt** (`theme.draw_panel` / `theme.draw_gel`):
 
-- Khung trang full-bleed (nội dung dàn đều ra trang theo phản hồi người dùng,
-  không bó giữa).
-- TopBar: giữ 68px; nav 4 nút chuyển sang **segmented control** (một dải nền
-  `surface_sunken`, nút active nền `surface` + viền) thay 4 nút rời — gọn và ít "AI".
-- StatusBar: giữ; thêm vùng toast chồng góc phải dưới.
+1. **Nền gradient** dọc: sáng ở trên → trong ở giữa → xanh nhạt 2/3 → sáng lại ở đáy.
+2. **Gloss nửa trên**: `QPainterPath` bo góc chiếm ~48–50 % chiều cao (theme tối
+   ~30 % để card lớn không thành mảng xám), tô gradient trắng đục → trong suốt
+   (cảm giác mặt kính cong).
+3. **Viền kép**: 1 px tối mờ bên ngoài + 1 px trắng sáng bên trong; thêm vệt sáng
+   1 px ở đỉnh và bóng trong ở đáy.
+4. **Bóng đổ / quầng sáng**: bóng mềm tông xanh biển (không đen tuyền) cho panel
+   nổi; quầng cyan `#00D2FF` tăng dần khi hover nút.
 
-### 5.2. Trang Tổng quan — bỏ hàng 4 card đều
+**Bảng màu (token trong `theme.py`)**
 
+| Nhóm | Sáng | Tối |
+|---|---|---|
+| Chữ | `#07293D` · phụ `#2A5A72` · mờ `#4A7C90` | `#EAF9FF` · `#A6C8D9` · `#87AFC2` |
+| Accent | `#0A6EA8` (hover `#1E97D6`) | `#1F93C6` (hover `#33B2E4`) |
+| Thành công / cảnh báo / lỗi | `#1C9A4F` · `#A06A00` · `#BE2B21` | `#4BD983` · `#FFC868` · `#FF8577` |
+| Nền trời (5 stop) | `#075A9C → #0F7BC2 → #2FA4E2 → #6FC6EF → #C9EEFB` | `#010A12 → #03141F → #052437 → #083B57 → #0D5372` |
+| Kính (ARGB) | trắng 87 % → 66 % → xanh 51 % → trắng 75 % | trắng 28 % → 14 % → xanh 13 % → trắng 20 % |
+| Đồi cỏ | `#4CA55F` / `#2C7545`, viền nắng `#D8F7B2` | `#0D3A29` / `#08291F`, viền `#2E8150` |
+
+**Gel** (`theme.GEL`, 5 stop): `aqua`, `sky`, `green`, `lime`, `gold`, `danger`,
+`glass` (+ `glass_dark` cho theme tối). Mỗi họ có màu chữ tương phản trong
+`GEL_TEXT`, truy cập qua `theme.gel_text()`.
+
+**Typography** — Segoe UI (fallback Frutiger/Helvetica Neue/Inter/Arial), mono
+Cascadia/Consolas:
+
+| Vai trò | Cỡ | Ghi chú |
+|---|---|---|
+| Hero | 23 pt bold | tiêu đề trạng thái server, có bóng trắng 1 px |
+| Tiêu đề cửa sổ | 13 pt bold + eyebrow 7 pt caps | thanh tiêu đề tự vẽ |
+| Tiêu đề card | 12,5 pt bold | + hint 9,5 pt |
+| Body / nhãn phụ | 10,5 / 9,5 pt | |
+| Eyebrow / badge | 7,5 pt caps, giãn 14 % | |
+| Số liệu | 21 pt bold mono | ô số liệu, log 9 pt mono |
+
+**Icon**: **skeuomorphic** — badge gel bóng 38 px + glyph trắng khắc nổi (bóng
+tối 1 px phía dưới, gradient trắng→xanh ở nét). Không dùng icon nét mảnh/flat;
+toàn bộ do `widgets.glyph_path()` vẽ nên không cần QtAwesome hay file ảnh.
+
+## 2. Cấu trúc file
+
+| File | Vai trò |
+|---|---|
+| `theme.py` | Token màu 2 theme, thang typography, `QPalette`, QSS cục bộ (bảng/tab/scrollbar/popup), bộ vẽ kính–gel–orb–bóng–chữ, **cache pen/brush/font/gradient** |
+| `scene.py` | Cảnh nền (trời, nắng + lens flare, aurora, mây, bong bóng, đồi cỏ) vẽ vào `QPixmap` cache; hậu kỳ **Gaussian blur + tăng màu bằng Pillow**; fast-path khi kéo giãn |
+| `widgets.py` | Control Aero tái sử dụng: `AeroSurface`, `AeroGlassCard`, `AeroGlossyButton`, `AeroIcon`, `AeroIconButton`, `AeroWindowButton`, `AeroStatusPill`, `AeroBadge`, `AeroProgressBar`, `AeroLineEdit`, `AeroComboBox`, `NumberField`, `AeroCheckBox`, `AeroSlider`, `AeroDropZone`, `BrandOrb`, `AeroSeparator` |
+| `components.py` | Mảnh ghép đặc thù app dựng trên `widgets`: `CardHeader`, `StatTile`, `ActionTile`, `ActivityFeed`, `Field`, `FilePicker`, `EmptyState`, `ErrorBanner`, `DataTable`+`TableHeader`, `Toast`, `ElidedLabel`, `make_button`, `restyle_tree` |
+| `window_frame.py` | Cửa sổ **không viền**: khung kính bo góc + bóng, blur-behind DWM theo region, dark-mode/viền/góc bo DWM, hit-test mép, `startSystemMove/Resize` |
+| `main_window.py` | `TopBar` (thanh tiêu đề), `StatusBar`, `MainWindow` với 4 trang; toàn bộ logic cũ giữ nguyên |
+| `gallery.py` | `python -m tftp.gui.gallery` — phòng trưng bày mọi control để soát giao diện |
+| `motion.py` | Drift trang, counter, pulse, ticker (không đổi) |
+| `web_gateway.py`, `logging_bridge.py` | Không đổi |
+
+## 3. Bố cục
+
+**Chrome**
+
+- **Thanh tiêu đề** cao 64 px, kính sáng bo góc trên theo khung cửa sổ: brand orb
+  (quả cầu gel + giọt nước), tên + eyebrow, **nav pill** trong rãnh kính, pill
+  trạng thái server (chấm nhịp thở), nút đổi theme (mặt trời/mặt trăng), cụm nút
+  thu nhỏ – phóng to – đóng (close đỏ khi hover). Kéo thanh tiêu đề =
+  `startSystemMove` (giữ Aero Snap); nháy đúp = phóng to/khôi phục.
+- **Thanh trạng thái** cao 34 px: thông báo một dòng (elide, tooltip đầy đủ) +
+  gợi ý phím tắt.
+- **Trang** cuộn được, nền trong suốt để cảnh Aero hiện qua khe giữa các card;
+  scrollbar tự vẽ kiểu Aero (không còn thanh xám của Fusion).
+
+**Trang**
+
+1. **Tổng quan** — hero (medallion trạng thái + tiêu đề lớn + uptime + endpoint +
+   CTA Khởi động/Dừng + liên kết phụ) · hàng 4 `StatTile` (file, dung lượng, phiên,
+   blksize) · `ActivityFeed` 6 dòng cạnh card lối tắt (2 `ActionTile` + link).
+2. **Truyền file** — card *Phiên truyền* (đích đến dùng chung + hàng đợi + huỷ/xoá
+   hàng đợi) · hai card Tải về/Gửi lên (form, hàng tuỳ chọn mode/blksize/timeout/
+   retries, CTA bám đáy, banner lỗi, thanh tiến trình, trạng thái) · card *File trên
+   server*.
+3. **Máy chủ** — card *Cổng web* (segmented Tắt/LAN/Tailscale, URL chỉ đọc + sao
+   chép, dòng trạng thái) · card *Cấu hình máy chủ* (lắng nghe, họ địa chỉ, thư mục
+   gốc, 4 giới hạn, 5 tuỳ chọn) · card *Thư mục gốc* (bảng + empty state).
+4. **Nhật ký** — thanh công cụ (bộ lọc mức, tự cuộn, Wireshark, lưu/xoá) · tab
+   *Luồng gói TFTP* (bảng + empty state) / *Nhật ký ứng dụng* (ô mono nền kính tối).
+
+## 4. Tương tác & chuyển động
+
+- **Nút gel**: hover 150 ms `OutCubic` (quầng cyan + sáng viền), nhấn: lún 1 px +
+  scale **0.98** quanh tâm; disabled là bề mặt kính xám (không phải gel mờ).
+- **Thanh tiến trình**: rãnh kính lõm, khối gel **xanh lá Windows 7**, vạch chia
+  10 %, dải shimmer chạy liên tục bằng `QPropertyAnimation` (1,7 s, vòng lặp);
+  không rõ tổng → chế độ marquee. Ẩn widget thì dừng animation (không đốt CPU).
+- **Slider**: rãnh kính + phần đã trượt là gel aqua + núm giọt nước có gloss và
+  quầng sáng khi hover/kéo.
+- **Ô nhập / combo**: nền kính lõm, focus vẽ focus ring cyan phát sáng; ô lỗi
+  viền đỏ; combo có nút mũi tên gel nhỏ bên phải, popup kính bo góc.
+- **Panel/card**: hover (với `ActionTile`) nhấc nhẹ bằng bóng + quầng sáng.
+- Chuyển trang drift 500 ms `OutCubic`; mở app fade 260 ms (giữ từ `motion.py`).
+
+## 5. Cửa sổ không viền + DWM (`window_frame.py`)
+
+- `FramelessWindowHint`, nền trong suốt từng điểm ảnh; tự vẽ khung bo 16 px + bóng
+  đổ mềm, viền kính ngoài.
+- **Blur-behind thật của Windows**: `DwmEnableBlurBehindWindow` với
+  `DWM_BB_BLURREGION` (region bo góc) → nền desktop phía sau được làm mờ, phần bóng
+  ngoài khung không bị mờ theo. Cảnh nền vẽ ở opacity 0.93 để kính "xuyên thấu".
+- Đồng bộ DWM: `DWMWA_USE_IMMERSIVE_DARK_MODE` theo theme, tắt bo góc/viền của OS
+  (`DWMWA_WINDOW_CORNER_PREFERENCE`, `DWMWA_BORDER_COLOR`) vì đã tự vẽ.
+- Kéo giãn: `WM_NCHITTEST` trả mã mép (kể cả khi widget con phủ kín mép) +
+  `startSystemResize`; kéo cửa sổ bằng `startSystemMove`. Nền tảng khác/offscreen
+  thì tự tắt hiệu ứng native, app vẫn chạy.
+  > **DPI:** `lParam` của `WM_NCHITTEST` là **điểm ảnh vật lý**, không phải toạ độ
+  > logic của Qt. Phải `ScreenToClient` rồi chia `devicePixelRatio`; nếu dùng
+  > thẳng `mapFromGlobal`, trên màn hình 125 %/150 % vùng mép bị nới rộng ~20 %
+  > và "ăn" vào tận giữa cửa sổ — Windows biến cú bấm vào nút thu nhỏ/phóng
+  > to/đóng (và các ô ở cột phải) thành kéo giãn viền, nên chúng "không bấm được".
+- **Vì sao không dùng `PySide6-Frameless-Window`?** Repo giữ nguyên nguyên tắc
+  "GUI không thêm dependency"; phần cần dùng (frameless + DWM) chỉ ~200 dòng
+  ctypes nên viết trực tiếp, tránh ràng buộc phiên bản. Nếu sau này muốn dùng
+  thư viện đó thì `window_frame.py` là điểm thay thế duy nhất.
+
+## 6. Hiệu năng
+
+- **Không cấp phát trong `paintEvent`**: `QPen`/`QBrush`/`QFont`/gradient đều cache
+  theo khoá (màu, độ dày, kích thước) trong `theme.py`; cache xoá khi đổi theme
+  (`theme.generation()` tham gia mọi khoá).
+- **Cảnh nền**: cache `QPixmap` theo (kích thước, theme, DPR, generation); lớp khí
+  quyển vẽ ở **nửa độ phân giải** rồi làm mờ Pillow và cache riêng. Đo trên máy
+  dev (1416×876, DPR 1.25): lần đầu ~35 ms, lần sau ~7–10 ms (dùng lại cache).
+- **Kéo giãn cửa sổ**: trong lúc kéo, cảnh dùng bản cache gần nhất phóng vừa khung
+  (`paint_scene(precise=False)`), thả chuột 220 ms sau mới dựng lại đúng kích
+  thước — không giật, không dựng lại 35 ms mỗi frame.
+- Mọi hình học dùng `QRectF` toạ độ thực + `devicePixelRatio` → sắc nét trên
+  màn hình 2K/4K; animation 60 fps vì chỉ đổi một biến và `update()`.
+- **Nhật ký gói TFTP**: `_on_packet` chỉ gom gói vào buffer, GUI đổ vào bảng theo
+  lô 120 ms (`_flush_packets`), cắt tràn theo lô và scroll một lần; các cột thời
+  gian/luồng/gói dùng bề rộng **cố định** thay vì `ResizeToContents` (Qt đo lại
+  toàn bộ hàng mỗi lần chèn — O(n)). Trước khi sửa, upload 2 MB qua web làm
+  event loop đứng ~25 s và phiên TFTP bị timeout; sau khi sửa: transfer 2 MB
+  ~1 s, gap event loop lớn nhất ~70 ms, file lên danh sách web ngay.
+
+## 7. Trạng thái & accessibility
+
+- Mọi control tương tác có focus ring cyan; `ActionTile`/`DropZone` nhận
+  `StrongFocus` và kích hoạt bằng Enter/Space như chuột.
+- `AeroCheckBox` tự vẽ và ẩn indicator bằng QSS, nên `QCheckBox::hitButton` của
+  Qt (dựa trên "click rect" do style tính) co về rỗng — widget override
+  `hitButton` để **cả nhãn là vùng bấm**, đúng như mắt thấy.
+- `accessibleName`/`accessibleDescription` giữ nguyên cho ô nhập, nút, bộ lọc log,
+  vùng kéo–thả, 2 ô lối tắt.
+- Màu chữ trên kính đạt tương phản tốt ở cả 2 theme; nhãn phụ dùng token riêng để
+  đổi theme là đổi màu ngay (`muted()` + `_restyle_token_labels`).
+
+## 8. Kiểm thử
+
+```bash
+# Chạy toàn bộ test GUI (offscreen)
+QT_QPA_PLATFORM=offscreen python -m unittest tests.test_gui_smoke tests.test_gui_features
+
+# Lint + type check
+python -m ruff check tftp
+python -m mypy tftp
+
+# Phòng trưng bày control (kiểm thử trực quan)
+python -m tftp.gui.gallery
 ```
-┌ Hero (status-driven) ─────────────────────────────┐
-│ ● Server đang chạy      [Dừng server] [Mở thư mục] │
-│ udp://0.0.0.0:6969 · uptime 04:12 · 3 file        │
-├──────────────────────────────┬────────────────────┤
-│ Số liệu (2×2 grid nhỏ)       │ Hoạt động gần đây  │
-│  File 3 · Dung lượng 1.9 MB  │  (feed, sunken)    │
-│  Phiên 0  · Blksize 1468     │                    │
-├──────────────────────────────┴────────────────────┤
-│ Lối tắt nhanh: [Tải file về] [Gửi file lên]       │
-└───────────────────────────────────────────────────┘
-```
 
-- Hero đổi nội dung theo trạng thái (tắt/chạy/lỗi) thay vì tĩnh; nút chính duy
-  nhất theo trạng thái + 1 tertiary phụ.
-- 4 StatTile → grid 2×2 gọn trong nửa trái; nửa phải là ActivityFeed (cân bằng,
-  phá đối xứng 1 hàng dài).
-- 4 ActionTile → 2 lối tắt thật sự dùng (Tải/Gửi) + link text cho Cấu hình/Nhật ký.
+Ảnh chụp trong tài liệu được tạo bằng cách dựng `MainWindow`/`GalleryWindow`, đổi
+theme rồi `window.grab()` từng trang (script tạm, không commit).
 
-### 5.3. Trang Truyền file — thẳng baseline
+**Ràng buộc bất biến**: API worker/thread/signal giữ nguyên; tên thuộc tính mà
+test dùng (`log_view`, `status_bar.message`, `hero_start`, `files_table`,
+`tile_download`, `upload_drop`, `queue_status`, `cancel_button`, …) giữ nguyên;
+hỗ trợ light + dark; mã lõi TFTP không import PySide6.
 
-- 2 card Tải/Gửi: dùng chung `FormGrid` (label/control/hint cùng hàng), nút
-  **pin đáy card** (`addStretch` trước nút) để 2 nút ngang hàng dù nội dung lệch.
-- Card "File trên server" (tính năng đã duyệt): header + nút Làm mới + `DataTable`
-  gọn (Tên · Kích thước) thay lưới chip; bấm hàng → điền ô tải về. Trống/lỗi →
-  `EmptyState`/`ErrorBanner` + nút thử lại.
-- Ô đích đến gộp vào header card dạng segmented: `[127.0.0.1:6969] [Dùng server
-  đang chạy]` trên cùng một hàng, bỏ card "Đích đến" riêng (giảm 1 card thừa).
+## 9. Ảnh chụp
 
-### 5.4. Trang Máy chủ — thiết kế lại card Cấu hình
+| Trang Truyền file | Trang Máy chủ |
+|---|---|
+| ![Truyền file](docs/gui-transfer-light.png) | ![Máy chủ](docs/gui-server-light.png) |
 
-Card chia 4 khối dọc theo nhịp card (thay lưới 3×2 chung khiến cột hẹp/rộng
-lệch nhau):
+| Trang Nhật ký | Phòng trưng bày widget |
+|---|---|
+| ![Nhật ký](docs/gui-log-light.png) | ![Gallery](docs/gui-gallery-light.png) |
 
-1. Hàng lắng nghe: `[Địa chỉ lắng nghe (3 phần)] [Cổng UDP (1 phần)]`.
-2. `Thư mục gốc + [Chọn…]` full hàng.
-3. Ba giới hạn 3 cột **bằng nhau tuyệt đối** (stretch 1:1:1).
-4. Nhãn "Tùy chọn" đặt sát trên grid checkbox 2×2 đều nhau (cột 1:1,
-   checkbox cao tối thiểu 26px cho thẳng baseline).
-
-- `Field`/`CardHeader`/`ActionTile` luôn có stretch cuối VBox: khoảng thừa rơi
-  xuống đáy, nhãn + control dồn lên trên — nếu không QLabel nhãn (Preferred) sẽ
-  tự giãn và đẩy control xuống, gây lệch 17px giữa các cột (đã đo thực tế).
-
-- Mọi ô số dùng `NumberInput` (ẩn ↑↓, mono căn phải, rộng tối thiểu + nở đều).
-- Bảng file → `DataTable` (cột Tên stretch, Kích thước/Ngày mono căn phải),
-  nút Làm mới/Mở thư mục gom vào header bảng.
-
-### 5.5. Trang Nhật ký
-
-- Thanh công cụ gom: filter + nút Lưu/Xóa vào 1 hàng gọn; `QTextEdit` nền
-  `terminal` giữ; thêm autoscroll toggle + nút "Về cuối".
-- Màu mức log giữ token hiện tại (đã tốt).
-
----
-
-## 6. Chuyển động v2 (sửa trong `motion.py`)
-
-1. **Drift lên thay vì trượt ngang**: trang cũ ẩn ngay, trang mới trôi từ
-   `y=+28` về `0` trong 500ms OutCubic (`PageStack.drift_to`) — một trang vẽ
-   một lúc nên hết rung lắc.
-2. **Không entrance card**: animate `pos` của card nằm trong layout bị layout
-   giằng lại gây rung, nên đã gỡ bỏ lớp `Entrance` — chuyển trang chỉ còn đúng
-   một lớp chuyển động duy nhất.
-3. `_settle`: đưa trang hiện tại về `(0,0)` khi bị ngắt (resize giữa animation,
-   bấm tab liên tục); `setUpdatesEnabled(False)` quanh bước định vị ban đầu
-   để không chớp 1 frame.
-4. Thời gian: drift 500ms OutCubic; fade mở app giữ nguyên (`play_intro`).
-5. Nguyên tắc: hover chỉ đổi màu/viền, không lift.
-
----
-
-## 7. Copywriting (viết lại toàn bộ chuỗi UI)
-
-- Sentence case, chủ động, cụ thể: "Chưa có phiên tải nào" → "Chưa tải file nào
-  trong phiên này"; "Sẵn sàng" → "Sẵn sàng — chọn file để bắt đầu".
-- Bỏ dấu `!`, bỏ "Oops"; lỗi nêu nguyên nhân + hành động: "Không nối được
-  127.0.0.1:6969 — kiểm tra server rồi bấm Thử lại."
-- Hint mỗi field ≤ 1 dòng, không lặp ý của label.
-
----
-
-## 8. Lộ trình thực hiện (không phá chức năng)
-
-| Phase | Việc | File | Verify |
-|---|---|---|---|
-| P0 | Fix lưới card Cấu hình (1 grid 3×2), `NumberInput`, bỏ caps thừa | `main_window.py`, `components.py` | Chụp 2 theme so cột thẳng |
-| P1 | Tokens v2 (xám ấm, tím hạ bão hòa, type scale) + `IconGlyph` thay glyph text | `theme.py`, `components.py` | `restyle_tree` 2 theme |
-| P2 | Bố cục lại 4 trang theo §5 (hero, segmented nav, form pin đáy, DataTable, Empty/Error/Toast) | `main_window.py`, `components.py` | Click-through 4 trang |
-| P3 | Motion v2 (§6) + copywriting (§7) | `motion.py`, `main_window.py` | Resize giữa slide không kẹt |
-| P4 | README/docs cập nhật ảnh mới | `README.md`, `docs/` | — |
-
-Sau mỗi phase: `ruff check tftp` + `python -m unittest discover` (giữ toàn bộ test
-xanh) + smoke GUI offscreen (`QT_QPA_PLATFORM=offscreen`).
-
-**Ràng buộc bất biến**: QPainter+QPalette (không QSS toàn cục); Fusion style;
-worker/thread/signal API giữ nguyên; hỗ trợ light+dark; cửa sổ tối thiểu
-1000×660 vẫn cuộn được (`_page` giữ).
+| Gallery, theme tối | Nhật ký, theme tối |
+|---|---|
+| ![Gallery tối](docs/gui-gallery-dark.png) | ![Nhật ký tối](docs/gui-log-dark.png) |
